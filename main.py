@@ -68,7 +68,7 @@ ui_dir = Path(__file__).parent / "ui" / "build" / "client"
 app.mount("/assets", StaticFiles(directory=str(ui_dir / "assets")), name="assets")
 
 
-@app.post("/upload-image", response_model=dict)
+@app.post("/upload", response_model=dict)
 async def upload_image(file: UploadFile = File(...)):
     """
     Upload an image to Supabase storage
