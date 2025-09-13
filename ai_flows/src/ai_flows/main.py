@@ -38,6 +38,23 @@ class ExpenseState(BaseModel):
     notes: Optional[str] = Field(None, description="Additional notes")
 
 
+def fetch_categories_from_api():
+    """Fetch expense categories from API - placeholder implementation"""
+    # This would typically make an API call to fetch categories
+    # For now, returning common expense categories
+    return [
+        {"id": "food", "name": "Food & Dining"},
+        {"id": "transport", "name": "Transportation"},
+        {"id": "shopping", "name": "Shopping"},
+        {"id": "entertainment", "name": "Entertainment"},
+        {"id": "utilities", "name": "Utilities"},
+        {"id": "healthcare", "name": "Healthcare"},
+        {"id": "business", "name": "Business"},
+        {"id": "travel", "name": "Travel"},
+        {"id": "other", "name": "Other"},
+    ]
+
+
 class ExpenseFlow(Flow[ExpenseState]):
 
     @start()
@@ -73,6 +90,57 @@ class ExpenseFlow(Flow[ExpenseState]):
     @listen(extract_expense_data)
     def categorize_expense(self):
         print("Categorizing expense")
+        
+        # Fetch available categories
+        categories_response = fetch_categories_from_api()
+        categories = [{"id": c["id"], "name": c["name"]} for c in categories_response]
+        
+        category_names = [c["name"] for c in categories]
+        
+        # Prepare items description for categorization
+        items_description = "N/A"
+        if self.state.items:
+            items_description = ", ".join([item.description for item in self.state.items])
+        
+        # Use litellm to categorize the expense
+        response = completion(
+            model="gpt-4o",
+            messages=[
+                {
+                    "role": "system",
+                    "content": f"You are an expense categorization assistant. Categorize the following expense into one of these categories: {', '.join(category_names)}. Return only the category name.",
+                },
+                {
+                    "role": "user",
+                    "content": f"Merchant: {self.state.merchant}, Items: {items_description}",
+                },
+            ],
+        )
+        
+        category_response = response.choices[0].message.content.strip()
+        
+        # Find best match with fallback to 'Other'
+        best_match = next((c for c in categories if c["name"] == "Other"), {"id": "other", "name": "Other"})
+        
+        if category_response:
+            # Try exact match first
+            exact_match = next((c for c in categories if c["name"] == category_response), None)
+            if exact_match:
+                best_match = exact_match
+            else:
+                # Try case-insensitive match
+                lower_case_response = category_response.lower()
+                case_insensitive_match = next(
+                    (c for c in categories if c["name"].lower() == lower_case_response), None
+                )
+                if case_insensitive_match:
+                    best_match = case_insensitive_match
+        
+        # Update the state with categorization results
+        self.state.category_id = best_match["id"]
+        self.state.category = best_match["name"]
+        
+        print(f"Categorized as: {best_match['name']} (ID: {best_match['id']})")
 
     @listen(categorize_expense)
     def review_expense(self):
