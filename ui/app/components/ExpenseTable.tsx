@@ -29,6 +29,9 @@ export function ExpenseTable() {
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Receipt
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Date
               </th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -51,13 +54,26 @@ export function ExpenseTable() {
           <tbody className="bg-white divide-y divide-gray-200">
             {expenses.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
+                <td colSpan={7} className="px-6 py-8 text-center text-gray-500">
                   No expenses found. Add your first expense to get started.
                 </td>
               </tr>
             ) : (
               expenses.map((expense: Expense) => (
                 <tr key={expense.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    {expense.image ? (
+                      <img
+                        src={expense.image}
+                        alt="Receipt"
+                        className="h-12 w-12 object-cover rounded border border-gray-200"
+                      />
+                    ) : (
+                      <div className="h-12 w-12 bg-gray-100 rounded border border-gray-200 flex items-center justify-center">
+                        <span className="text-xs text-gray-400">No image</span>
+                      </div>
+                    )}
+                  </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {formatDate(expense.date)}
                   </td>
