@@ -10,6 +10,9 @@ from pydantic import BaseModel
 from supabase import create_client, Client
 from dotenv import load_dotenv
 import uvicorn
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from pathlib import Path
 
 # Load environment variables
 load_dotenv()
@@ -58,11 +61,11 @@ class ResumeExpenseRequest(BaseModel):
 # In-memory storage for mocked data (replace with actual database in production)
 expenses_db = {}
 
+# Get the directory containing the built React app
+ui_dir = Path(__file__).parent / "ui" / "build" / "client"
 
-@app.get("/")
-async def root():
-    """Health check endpoint"""
-    return {"message": "Expense Management API is running", "status": "healthy"}
+# Mount the static files from the React build
+app.mount("/assets", StaticFiles(directory=str(ui_dir / "assets")), name="assets")
 
 
 @app.post("/upload-image", response_model=dict)
@@ -222,6 +225,25 @@ async def list_expenses():
     List all expenses (helper endpoint for testing)
     """
     return [ExpenseResponse(**expense) for expense in expenses_db.values()]
+
+
+# Catch-all route for React app - MUST be last to avoid intercepting API routes
+@app.get("/{full_path:path}")
+async def serve_react_app(full_path: str):
+    """Serve the React application and handle client-side routing."""
+    # Exclude API routes from being handled by the React app
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API endpoint not found")
+
+    # Check if the path points to an existing file in the build directory
+    requested_file = ui_dir / full_path
+
+    if requested_file.exists() and requested_file.is_file():
+        return FileResponse(requested_file)
+
+    # If ui/build/client/index.html exists, serve it for client-side routing
+    if ui_dir.exists() and (ui_dir / "index.html").exists():
+        return FileResponse(ui_dir / "index.html")
 
 
 def main():
