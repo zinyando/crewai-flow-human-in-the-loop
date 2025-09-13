@@ -3,6 +3,11 @@ from pydantic import BaseModel, Field, HttpUrl
 from typing import List, Optional
 from crewai.flow import Flow, listen, start
 
+import os
+from litellm import completion
+
+os.environ["OPENAI_API_KEY"] = "your-api-key"
+
 
 class ExpenseItem(BaseModel):
     """Individual item within an expense"""
@@ -38,6 +43,32 @@ class ExpenseFlow(Flow[ExpenseState]):
     @start()
     def extract_expense_data(self):
         print("Extracting expense data")
+
+        # openai call
+        response = completion(
+            model="o4-mini",
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": "You are an image data extractor assistant. Extract all expense information from this receipt in JSON format. Include merchant, amount, currency, date, category, and line items if available.\n\nFor the date, extract it exactly as it appears on the receipt. For the amount, extract just the number (no currency symbols). Ensure all number fields are actual numbers, not strings. If there is no quantity or unit price, set them to 1. If there is no tax or tip, set them to 0. If there is no notes, set it to "
+                            ".",
+                        },
+                        {
+                            "type": "image_url",
+                            "image_url": {
+                                "url": self.state.image_url,
+                            },
+                        },
+                    ],
+                }
+            ],
+            response_format=ExpenseState,
+        )
+
+        self.state = response
 
     @listen(extract_expense_data)
     def categorize_expense(self):
