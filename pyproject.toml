@@ -1,7 +1,22 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "crewai-flow-human-in-the-loop"
 version = "0.1.0"
-description = "Add your description here"
+description = "FastAPI application with Supabase integration for expense management"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "fastapi>=0.116.1",
+    "uvicorn[standard]>=0.35.0",
+    "python-multipart>=0.0.20",
+    "supabase>=2.18.1",
+    "python-dotenv>=1.1.1",
+    "pydantic>=2.11.9",
+    "pillow>=11.3.0",
+]
+
+[tool.setuptools]
+py-modules = ["main"]
