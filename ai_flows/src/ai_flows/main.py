@@ -5,8 +5,16 @@ from crewai.flow import Flow, listen, start
 
 import os
 from litellm import completion
+from supabase import create_client, Client
+import json
+from datetime import datetime
 
 os.environ["OPENAI_API_KEY"] = "your-api-key"
+
+# Supabase configuration
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
 class ExpenseItem(BaseModel):
@@ -90,18 +98,20 @@ class ExpenseFlow(Flow[ExpenseState]):
     @listen(extract_expense_data)
     def categorize_expense(self):
         print("Categorizing expense")
-        
+
         # Fetch available categories
         categories_response = fetch_categories_from_api()
         categories = [{"id": c["id"], "name": c["name"]} for c in categories_response]
-        
+
         category_names = [c["name"] for c in categories]
-        
+
         # Prepare items description for categorization
         items_description = "N/A"
         if self.state.items:
-            items_description = ", ".join([item.description for item in self.state.items])
-        
+            items_description = ", ".join(
+                [item.description for item in self.state.items]
+            )
+
         # Use litellm to categorize the expense
         response = completion(
             model="gpt-4o",
@@ -116,30 +126,36 @@ class ExpenseFlow(Flow[ExpenseState]):
                 },
             ],
         )
-        
+
         category_response = response.choices[0].message.content.strip()
-        
+
         # Find best match with fallback to 'Other'
-        best_match = next((c for c in categories if c["name"] == "Other"), {"id": "other", "name": "Other"})
-        
+        best_match = next(
+            (c for c in categories if c["name"] == "Other"),
+            {"id": "other", "name": "Other"},
+        )
+
         if category_response:
             # Try exact match first
-            exact_match = next((c for c in categories if c["name"] == category_response), None)
+            exact_match = next(
+                (c for c in categories if c["name"] == category_response), None
+            )
             if exact_match:
                 best_match = exact_match
             else:
                 # Try case-insensitive match
                 lower_case_response = category_response.lower()
                 case_insensitive_match = next(
-                    (c for c in categories if c["name"].lower() == lower_case_response), None
+                    (c for c in categories if c["name"].lower() == lower_case_response),
+                    None,
                 )
                 if case_insensitive_match:
                     best_match = case_insensitive_match
-        
+
         # Update the state with categorization results
         self.state.category_id = best_match["id"]
         self.state.category = best_match["name"]
-        
+
         print(f"Categorized as: {best_match['name']} (ID: {best_match['id']})")
 
     @listen(categorize_expense)
@@ -148,7 +164,55 @@ class ExpenseFlow(Flow[ExpenseState]):
 
     @listen(review_expense)
     def save_expense(self):
-        print("Expense saved")
+        print("Saving expense to database...")
+
+        try:
+            # Convert ExpenseState to dictionary for database insertion
+            expense_data = {
+                "merchant": self.state.merchant,
+                "amount": self.state.amount,
+                "currency": self.state.currency,
+                "date": self.state.date,
+                "category": self.state.category,
+                "category_id": self.state.category_id,
+                "image_url": str(self.state.image_url),
+                "tax": self.state.tax,
+                "tip": self.state.tip,
+                "notes": self.state.notes,
+                "created_at": datetime.now().isoformat(),
+            }
+
+            # Convert items to JSON if they exist
+            if self.state.items:
+                expense_data["items"] = [
+                    {
+                        "description": item.description,
+                        "quantity": item.quantity,
+                        "unit_price": item.unit_price,
+                        "total": item.total,
+                    }
+                    for item in self.state.items
+                ]
+            else:
+                expense_data["items"] = None
+
+            # Insert into Supabase expenses table
+            response = supabase.table("expenses").insert(expense_data).execute()
+
+            # Check if the insert was successful
+            if hasattr(response, "error") and response.error:
+                print(f"Error saving expense: {response.error}")
+                raise Exception(f"Database error: {response.error}")
+
+            print(
+                f"Expense saved successfully with ID: {response.data[0]['id'] if response.data else 'Unknown'}"
+            )
+
+        except Exception as e:
+            print(f"Failed to save expense: {str(e)}")
+            # Log the error but don't crash the flow
+            # In production, you might want to add this to a retry queue
+            raise e
 
 
 def kickoff():
