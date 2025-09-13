@@ -105,9 +105,10 @@ async def upload_image(file: UploadFile = File(...)):
             file_options={"content-type": file.content_type},
         )
 
-        if response.status_code != 200:
+        # Check if upload was successful - Supabase returns the response directly or raises an exception
+        if hasattr(response, 'error') and response.error:
             raise HTTPException(
-                status_code=500, detail=f"Failed to upload image: {response.json()}"
+                status_code=500, detail=f"Failed to upload image: {response.error}"
             )
 
         # Get public URL

@@ -1,114 +1,71 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { Expense, ExpenseFormData } from '~/types/expense';
+import { apiService, type CreateExpenseRequest } from '~/lib/api';
 
 interface ExpenseContextType {
   expenses: Expense[];
-  addExpense: (expense: ExpenseFormData) => void;
+  loading: boolean;
+  error: string | null;
+  addExpense: (expense: ExpenseFormData, receiptFile?: File) => Promise<void>;
   deleteExpense: (id: string) => void;
+  refreshExpenses: () => Promise<void>;
 }
 
 const ExpenseContext = createContext<ExpenseContextType | undefined>(undefined);
 
 export function ExpenseProvider({ children }: { children: React.ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Load expenses from localStorage on mount
+  // Load expenses from API on mount
   useEffect(() => {
-    const savedExpenses = localStorage.getItem('expenses');
-    if (savedExpenses) {
-      setExpenses(JSON.parse(savedExpenses));
-    } else {
-      // Initialize with sample data
-      const sampleExpenses: Expense[] = [
-        {
-          id: '1',
-          date: '2017-07-17',
-          merchant: 'Coffee House',
-          description: 'Store #150, Austin, TX',
-          category: 'Food & Dining',
-          amount: 4.78
-        },
-        {
-          id: '2',
-          date: '2014-02-06',
-          merchant: 'Buon Giorno Caffe and Bistro',
-          description: 'haha',
-          category: 'Food & Dining',
-          amount: 430.27
-        },
-        {
-          id: '3',
-          date: '2014-02-05',
-          merchant: 'Buon Giorno Caffe and Bistro',
-          description: 'Expense at Buon Giorno Caffe and Bistro',
-          category: 'Food & Dining',
-          amount: 430.27
-        },
-        {
-          id: '4',
-          date: '2014-02-05',
-          merchant: 'Buon Giorno Caffe and Bistro',
-          description: 'I love it',
-          category: 'Food & Dining',
-          amount: 430.27
-        },
-        {
-          id: '5',
-          date: '2019-11-05',
-          merchant: 'Uber',
-          description: 'Uber Cash used',
-          category: 'Transport',
-          amount: 43.61
-        },
-        {
-          id: '6',
-          date: '2019-12-26',
-          merchant: 'The Java Station',
-          description: 'Expense at The Java Station',
-          category: 'Food & Dining',
-          amount: 15.96
-        },
-        {
-          id: '7',
-          date: '2017-07-16',
-          merchant: 'Coffee House',
-          description: 'Expense at Coffee House',
-          category: 'Food & Dining',
-          amount: 4.78
-        },
-        {
-          id: '8',
-          date: '2017-07-27',
-          merchant: 'Walmart',
-          description: 'PET TOY',
-          category: 'Food & Dining',
-          amount: 98.21
-        }
-      ];
-      setExpenses(sampleExpenses);
-      localStorage.setItem('expenses', JSON.stringify(sampleExpenses));
-    }
+    refreshExpenses();
   }, []);
 
-  // Save expenses to localStorage whenever expenses change
-  useEffect(() => {
-    localStorage.setItem('expenses', JSON.stringify(expenses));
-  }, [expenses]);
+  const refreshExpenses = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const apiExpenses = await apiService.getExpenses();
+      const uiExpenses = apiExpenses.map(apiService.convertToExpense);
+      setExpenses(uiExpenses);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load expenses');
+      console.error('Failed to load expenses:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const addExpense = (expenseData: ExpenseFormData) => {
-    const newExpense: Expense = {
-      ...expenseData,
-      id: Date.now().toString()
-    };
-    setExpenses(prev => [newExpense, ...prev]);
+  const addExpense = async (expenseData: ExpenseFormData, receiptFile?: File) => {
+    try {
+      setError(null);
+      const createRequest: CreateExpenseRequest = {
+        amount: expenseData.amount,
+        description: expenseData.description,
+        category: expenseData.category,
+        date: expenseData.date,
+        receipt: receiptFile,
+      };
+
+      const apiExpense = await apiService.createExpense(createRequest);
+      const uiExpense = apiService.convertToExpense(apiExpense);
+      setExpenses(prev => [uiExpense, ...prev]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create expense');
+      console.error('Failed to create expense:', err);
+      throw err; // Re-throw so UI can handle it
+    }
   };
 
   const deleteExpense = (id: string) => {
+    // Note: Backend doesn't have delete endpoint yet, so we'll just remove from UI
     setExpenses(prev => prev.filter(expense => expense.id !== id));
   };
 
   return (
-    <ExpenseContext.Provider value={{ expenses, addExpense, deleteExpense }}>
+    <ExpenseContext.Provider value={{ expenses, loading, error, addExpense, deleteExpense, refreshExpenses }}>
       {children}
     </ExpenseContext.Provider>
   );

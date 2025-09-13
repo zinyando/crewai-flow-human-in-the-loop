@@ -1,0 +1,98 @@
+import type { Expense } from '~/types/expense';
+
+const API_BASE_URL = 'http://localhost:8000';
+
+export interface CreateExpenseRequest {
+  amount: number;
+  description: string;
+  category: string;
+  date?: string;
+  receipt?: File;
+}
+
+export interface UploadResponse {
+  message: string;
+  filename: string;
+  url: string;
+  size: number;
+  content_type: string;
+}
+
+export interface ExpenseResponse {
+  id: string;
+  amount: number;
+  description: string;
+  category: string;
+  date: string;
+  receipt_url?: string;
+  status: string;
+}
+
+class ApiService {
+  private async handleResponse<T>(response: Response): Promise<T> {
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`API Error: ${response.status} - ${errorText}`);
+    }
+    return response.json();
+  }
+
+  async uploadImage(file: File): Promise<UploadResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${API_BASE_URL}/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    return this.handleResponse<UploadResponse>(response);
+  }
+
+  async createExpense(data: CreateExpenseRequest): Promise<ExpenseResponse> {
+    const formData = new FormData();
+    formData.append('amount', data.amount.toString());
+    formData.append('description', data.description);
+    formData.append('category', data.category);
+    
+    if (data.date) {
+      formData.append('date', data.date);
+    }
+    
+    if (data.receipt) {
+      formData.append('receipt', data.receipt);
+    }
+
+    const response = await fetch(`${API_BASE_URL}/expenses`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    return this.handleResponse<ExpenseResponse>(response);
+  }
+
+  async getExpenses(): Promise<ExpenseResponse[]> {
+    const response = await fetch(`${API_BASE_URL}/expenses`);
+    return this.handleResponse<ExpenseResponse[]>(response);
+  }
+
+  async getExpense(id: string): Promise<ExpenseResponse> {
+    const response = await fetch(`${API_BASE_URL}/expenses/${id}`);
+    return this.handleResponse<ExpenseResponse>(response);
+  }
+
+  // Convert API response to UI format
+  convertToExpense(apiExpense: ExpenseResponse): Expense {
+    return {
+      id: apiExpense.id,
+      date: apiExpense.date,
+      merchant: 'Unknown', // API doesn't have merchant field, could be extracted from description
+      description: apiExpense.description,
+      category: apiExpense.category,
+      amount: apiExpense.amount,
+      image: apiExpense.receipt_url,
+    };
+  }
+}
+
+export const apiService = new ApiService();

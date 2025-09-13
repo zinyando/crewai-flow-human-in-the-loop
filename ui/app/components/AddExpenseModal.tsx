@@ -7,23 +7,28 @@ import {
   DialogTrigger,
 } from "./ui/dialog";
 import { Button } from "./ui/button";
-import { Plus, Upload, X, Image as ImageIcon } from "lucide-react";
+import { Plus, Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useExpenses } from "~/contexts/ExpenseContext";
 
 export function AddExpenseModal() {
   const { addExpense } = useExpenses();
   const [open, setOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (file: File) => {
     if (file && file.type.startsWith("image/")) {
+      setSelectedFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
         setSelectedImage(e.target?.result as string);
       };
       reader.readAsDataURL(file);
+      setError(null);
     }
   };
 
@@ -55,26 +60,40 @@ export function AddExpenseModal() {
     }
   };
 
-  const handleUpload = () => {
-    if (selectedImage) {
-      // For now, we'll create a simple expense entry with the image
-      // In a real app, you'd process the image with OCR or manual entry
-      addExpense({
-        date: new Date().toISOString().split("T")[0],
-        merchant: "Uploaded Receipt",
-        description: "Expense from uploaded image",
-        category: "Other",
-        amount: 0,
-        image: selectedImage,
-      });
+  const handleUpload = async () => {
+    if (selectedFile) {
+      try {
+        setUploading(true);
+        setError(null);
 
-      setSelectedImage(null);
-      setOpen(false);
+        // Create expense with the actual file, which will be uploaded via the API
+        await addExpense({
+          date: new Date().toISOString().split("T")[0],
+          merchant: "Uploaded Receipt",
+          description: "Expense from uploaded image",
+          category: "Other",
+          amount: 0,
+        }, selectedFile);
+
+        // Reset form
+        setSelectedImage(null);
+        setSelectedFile(null);
+        setOpen(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to upload expense');
+      } finally {
+        setUploading(false);
+      }
     }
   };
 
   const removeImage = () => {
     setSelectedImage(null);
+    setSelectedFile(null);
+    setError(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -98,6 +117,12 @@ export function AddExpenseModal() {
         </DialogHeader>
 
         <div className="space-y-4">
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-3">
+              <p className="text-sm text-red-600">{error}</p>
+            </div>
+          )}
+          
           {!selectedImage ? (
             <div
               className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
@@ -169,9 +194,17 @@ export function AddExpenseModal() {
             {selectedImage && (
               <Button
                 onClick={handleUpload}
-                className="bg-blue-600 hover:bg-blue-700 cursor-pointer"
+                disabled={uploading}
+                className="bg-blue-600 hover:bg-blue-700 cursor-pointer disabled:opacity-50"
               >
-                Upload Receipt
+                {uploading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  'Upload Receipt'
+                )}
               </Button>
             )}
           </div>

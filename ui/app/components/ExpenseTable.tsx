@@ -5,7 +5,7 @@ import { useExpenses } from '~/contexts/ExpenseContext';
 import type { Expense } from '~/types/expense';
 
 export function ExpenseTable() {
-  const { expenses, deleteExpense } = useExpenses();
+  const { expenses, loading, error, deleteExpense } = useExpenses();
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -21,6 +21,27 @@ export function ExpenseTable() {
       day: '2-digit'
     });
   };
+
+  if (loading) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="px-6 py-8 text-center text-gray-500">
+          Loading expenses...
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
+        <div className="px-6 py-8 text-center">
+          <p className="text-red-600 mb-2">Error loading expenses:</p>
+          <p className="text-sm text-gray-500">{error}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
