@@ -15,7 +15,8 @@ import dotenv
 
 dotenv.load_dotenv()
 
-os.environ["OPENAI_API_KEY"] = "your-api-key"
+# OPENAI API key
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 
 # Supabase configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
