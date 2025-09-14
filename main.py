@@ -54,7 +54,7 @@ class ExpenseCreateFromImage(BaseModel):
 
 
 class ExpenseResponse(BaseModel):
-    id: str
+    expense_id: str
     flow_id: str
     amount: float
     description: str
@@ -169,6 +169,7 @@ async def create_expense(request: ExpenseCreateFromImage):
         # Create response object with AI-extracted data
         expense = ExpenseResponse(
             flow_id=flow_id,
+            expense_id=expense_flow.state.expense_id,
             amount=processed_state.amount,
             description=f"{processed_state.merchant} (AI processed)",
             category=processed_state.category,

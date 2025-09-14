@@ -54,6 +54,7 @@ class ExpenseState(BaseModel):
     tax: Optional[float] = Field(None, description="Tax amount")
     tip: Optional[float] = Field(None, description="Tip amount")
     notes: Optional[str] = Field(None, description="Additional notes")
+    expense_id: str = Field(default="", description="Unique expense ID")
 
 
 def fetch_categories_from_api():
