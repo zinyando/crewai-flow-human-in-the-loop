@@ -296,22 +296,54 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
 @app.get("/expenses", response_model=list[ExpenseResponse])
 async def get_expenses():
     """
-    Get all expenses
+    Get all expenses from Supabase database
     """
-    return [ExpenseResponse(**expense_data) for expense_data in expenses_db.values()]
+    if not supabase:
+        raise HTTPException(
+            status_code=500,
+            detail="Supabase client not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.",
+        )
+
+    try:
+        # Query all expenses from Supabase
+        response = supabase.table("expenses").select("*").execute()
+        
+        expenses = [ExpenseResponse(**expense_data) for expense_data in response.data]
+        return expenses
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error fetching expenses: {str(e)}"
+        )
 
 
 @app.get("/expenses/{expense_id}", response_model=ExpenseResponse)
 async def get_expense(expense_id: str):
     """
-    Get expense by ID (helper endpoint for testing)
+    Get expense by ID from Supabase database
     """
-    if expense_id not in expenses_db:
+    if not supabase:
         raise HTTPException(
-            status_code=404, detail=f"Expense with ID {expense_id} not found"
+            status_code=500,
+            detail="Supabase client not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.",
         )
 
-    return ExpenseResponse(**expenses_db[expense_id])
+    try:
+        # Query the expense from Supabase
+        response = supabase.table("expenses").select("*").eq("expense_id", expense_id).execute()
+        
+        if not response.data:
+            raise HTTPException(
+                status_code=404, detail=f"Expense with ID {expense_id} not found"
+            )
+        
+        expense_data = response.data[0]
+        return ExpenseResponse(**expense_data)
+        
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail=f"Error fetching expense: {str(e)}"
+        )
 
 
 # Catch-all route for React app - MUST be last to avoid intercepting API routes
