@@ -403,7 +403,7 @@ export function ExpenseReviewModal({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
-              className="text-gray-500 hover:text-gray-600"
+              className="text-gray-500 hover:text-gray-600 cursor-pointer"
             >
               <X className="h-4 w-4 mr-2" />
               Cancel
@@ -411,7 +411,7 @@ export function ExpenseReviewModal({
             <Button
               onClick={handleSubmit}
               disabled={isSubmitting}
-              className="bg-green-600 hover:bg-green-700"
+              className="bg-green-600 hover:bg-green-700 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
