@@ -47,4 +47,4 @@ export interface ExpenseResumeRequest {
   reviewed: boolean;
 }
 
-export type ExpenseFormData = Omit<Expense, 'id'>;
+export type ExpenseFormData = Omit<Expense, "id">;

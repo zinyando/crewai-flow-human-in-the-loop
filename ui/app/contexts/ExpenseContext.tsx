@@ -1,6 +1,15 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import type { Expense, ExpenseFormData, ExpenseReviewData, ExpenseResumeRequest } from '~/types/expense';
-import { apiService, type CreateExpenseRequest, type CreateExpenseFromImageRequest } from '~/lib/api';
+import React, { createContext, useContext, useState, useEffect } from "react";
+import type {
+  Expense,
+  ExpenseFormData,
+  ExpenseReviewData,
+  ExpenseResumeRequest,
+} from "~/types/expense";
+import {
+  apiService,
+  type CreateExpenseRequest,
+  type CreateExpenseFromImageRequest,
+} from "~/lib/api";
 
 interface ExpenseContextType {
   expenses: Expense[];
@@ -8,7 +17,10 @@ interface ExpenseContextType {
   error: string | null;
   pendingReview: ExpenseReviewData | null;
   addExpense: (expense: ExpenseFormData, receiptFile?: File) => Promise<void>;
-  addExpenseFromImage: (receiptFile: File, onUploadComplete?: () => void) => Promise<ExpenseReviewData>;
+  addExpenseFromImage: (
+    receiptFile: File,
+    onUploadComplete?: () => void
+  ) => Promise<ExpenseReviewData>;
   confirmExpense: (reviewData: ExpenseReviewData) => Promise<void>;
   clearPendingReview: () => void;
   deleteExpense: (id: string) => void;
@@ -21,7 +33,9 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pendingReview, setPendingReview] = useState<ExpenseReviewData | null>(null);
+  const [pendingReview, setPendingReview] = useState<ExpenseReviewData | null>(
+    null
+  );
 
   // Load expenses from API on mount
   useEffect(() => {
@@ -36,17 +50,20 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
       const uiExpenses = apiExpenses.map(apiService.convertToExpense);
       setExpenses(uiExpenses);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load expenses');
-      console.error('Failed to load expenses:', err);
+      setError(err instanceof Error ? err.message : "Failed to load expenses");
+      console.error("Failed to load expenses:", err);
     } finally {
       setLoading(false);
     }
   };
 
-  const addExpense = async (expenseData: ExpenseFormData, receiptFile?: File) => {
+  const addExpense = async (
+    expenseData: ExpenseFormData,
+    receiptFile?: File
+  ) => {
     try {
       setError(null);
-      
+
       // Use unified /expenses endpoint that handles both manual and AI processing
       const createRequest: CreateExpenseRequest = {
         amount: expenseData.amount,
@@ -58,37 +75,44 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
 
       const apiExpense = await apiService.createExpense(createRequest);
       const uiExpense = apiService.convertToExpense(apiExpense);
-      setExpenses(prev => [uiExpense, ...prev]);
+      setExpenses((prev) => [uiExpense, ...prev]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create expense');
-      console.error('Failed to create expense:', err);
+      setError(err instanceof Error ? err.message : "Failed to create expense");
+      console.error("Failed to create expense:", err);
       throw err; // Re-throw so UI can handle it
     }
   };
 
-  const addExpenseFromImage = async (receiptFile: File, onUploadComplete?: () => void): Promise<ExpenseReviewData> => {
+  const addExpenseFromImage = async (
+    receiptFile: File,
+    onUploadComplete?: () => void
+  ): Promise<ExpenseReviewData> => {
     try {
       setError(null);
-      
-      // Step 1: Upload the image to get the image_url
+
+      // Step 1: Upload the image to get the receipt_url
       const uploadResponse = await apiService.uploadImage(receiptFile);
-      
+
       // Notify that upload is complete and processing begins
       if (onUploadComplete) {
         onUploadComplete();
       }
-      
+
       // Step 2: Process the uploaded image with AI flow
       const createRequest: CreateExpenseFromImageRequest = {
-        image_url: uploadResponse.url,
+        receipt_url: uploadResponse.url,
       };
 
       const reviewData = await apiService.createExpenseFromImage(createRequest);
       setPendingReview(reviewData);
       return reviewData;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to create expense from image');
-      console.error('Failed to create expense from image:', err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to create expense from image"
+      );
+      console.error("Failed to create expense from image:", err);
       throw err; // Re-throw so UI can handle it
     }
   };
@@ -96,7 +120,7 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
   const confirmExpense = async (reviewData: ExpenseReviewData) => {
     try {
       setError(null);
-      
+
       const resumeRequest: ExpenseResumeRequest = {
         expense_id: reviewData.expense_id,
         flow_id: reviewData.flow_id,
@@ -114,11 +138,13 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
 
       const apiExpense = await apiService.resumeExpense(resumeRequest);
       const uiExpense = apiService.convertToExpense(apiExpense);
-      setExpenses(prev => [uiExpense, ...prev]);
+      setExpenses((prev) => [uiExpense, ...prev]);
       setPendingReview(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to confirm expense');
-      console.error('Failed to confirm expense:', err);
+      setError(
+        err instanceof Error ? err.message : "Failed to confirm expense"
+      );
+      console.error("Failed to confirm expense:", err);
       throw err;
     }
   };
@@ -129,22 +155,24 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
 
   const deleteExpense = (id: string) => {
     // Note: Backend doesn't have delete endpoint yet, so we'll just remove from UI
-    setExpenses(prev => prev.filter(expense => expense.id !== id));
+    setExpenses((prev) => prev.filter((expense) => expense.id !== id));
   };
 
   return (
-    <ExpenseContext.Provider value={{ 
-      expenses, 
-      loading, 
-      error, 
-      pendingReview, 
-      addExpense, 
-      addExpenseFromImage, 
-      confirmExpense, 
-      clearPendingReview, 
-      deleteExpense, 
-      refreshExpenses 
-    }}>
+    <ExpenseContext.Provider
+      value={{
+        expenses,
+        loading,
+        error,
+        pendingReview,
+        addExpense,
+        addExpenseFromImage,
+        confirmExpense,
+        clearPendingReview,
+        deleteExpense,
+        refreshExpenses,
+      }}
+    >
       {children}
     </ExpenseContext.Provider>
   );
@@ -153,7 +181,7 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
 export function useExpenses() {
   const context = useContext(ExpenseContext);
   if (context === undefined) {
-    throw new Error('useExpenses must be used within an ExpenseProvider');
+    throw new Error("useExpenses must be used within an ExpenseProvider");
   }
   return context;
 }

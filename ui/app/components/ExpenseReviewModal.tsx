@@ -96,7 +96,11 @@ export function ExpenseReviewModal({
 
     try {
       setIsSubmitting(true);
-      await onConfirm({ ...editedData, reviewed: true });
+      await onConfirm({
+        ...editedData,
+        reviewed: true,
+        receipt_url: editedData.receipt_url,
+      });
     } catch (error) {
       console.error("Error confirming expense:", error);
     } finally {

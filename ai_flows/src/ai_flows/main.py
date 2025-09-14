@@ -47,7 +47,7 @@ class ExpenseState(BaseModel):
     date: str = Field(default="", description="Date of the expense")
     category: str = Field(default="", description="Expense category")
     category_id: str = Field(default="", description="Expense category ID")
-    image_url: str = Field(default="", description="Valid image URL is required")
+    receipt_url: str = Field(default="", description="Valid image URL is required")
     items: Optional[List[ExpenseItem]] = Field(
         None, description="List of individual items"
     )
@@ -96,7 +96,7 @@ class ExpenseFlow(Flow[ExpenseState]):
                         {
                             "type": "image_url",
                             "image_url": {
-                                "url": self.state.image_url,
+                                "url": self.state.receipt_url,
                             },
                         },
                     ],
@@ -115,7 +115,7 @@ class ExpenseFlow(Flow[ExpenseState]):
         self.state.date = expense_data.date
         self.state.category = expense_data.category
         self.state.category_id = expense_data.category_id
-        self.state.image_url = expense_data.image_url
+        self.state.receipt_url = expense_data.receipt_url
         self.state.items = expense_data.items
         self.state.tax = expense_data.tax
         self.state.tip = expense_data.tip
@@ -208,7 +208,7 @@ class ExpenseFlow(Flow[ExpenseState]):
                 "date": self.state.date,
                 "category": self.state.category,
                 "category_id": self.state.category_id,
-                "image_url": str(self.state.image_url),
+                "receipt_url": str(self.state.receipt_url),
                 "tax": self.state.tax,
                 "tip": self.state.tip,
                 "notes": self.state.notes,

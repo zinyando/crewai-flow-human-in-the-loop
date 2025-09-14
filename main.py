@@ -50,7 +50,7 @@ class ExpenseCreate(BaseModel):
 
 
 class ExpenseCreateFromImage(BaseModel):
-    image_url: str
+    receipt_url: str
 
 
 class ExpenseResponse(BaseModel):
@@ -84,7 +84,7 @@ class ResumeExpenseRequest(BaseModel):
     tip: Optional[float] = None
     notes: Optional[str] = None
     reviewed: bool = True
-    image_url: Optional[str] = None
+    receipt_url: Optional[str] = None
 
 
 # Get the directory containing the built React app
@@ -159,7 +159,7 @@ async def create_expense(request: ExpenseCreateFromImage):
     """
     Create a new expense from an uploaded image using AI flow
 
-    Takes an image_url and processes it through the AI flow to extract expense details
+    Takes an receipt_url and processes it through the AI flow to extract expense details
     """
     try:
         # Initialize the AI flow with the image URL
@@ -168,7 +168,7 @@ async def create_expense(request: ExpenseCreateFromImage):
         # Run the AI flow to process the image
         result = await asyncio.create_task(
             asyncio.to_thread(
-                expense_flow.kickoff, inputs={"image_url": request.image_url}
+                expense_flow.kickoff, inputs={"receipt_url": request.receipt_url}
             )
         )
 
@@ -185,7 +185,7 @@ async def create_expense(request: ExpenseCreateFromImage):
             description=f"{processed_state.merchant} (AI processed)",
             category=processed_state.category,
             date=processed_state.date,
-            receipt_url=request.image_url,
+            receipt_url=request.receipt_url,
             status="ai_processed",
             merchant=processed_state.merchant,
             items=(
@@ -228,7 +228,7 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
             "description": request.description,
             "category": request.category,
             "date": request.date,
-            "image_url": request.image_url,
+            "receipt_url": request.receipt_url,
             "status": "completed",
             "merchant": request.merchant,
             "items": request.items,
@@ -236,7 +236,7 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
             "tip": request.tip,
             "notes": request.notes,
             "reviewed": request.reviewed,
-            "image_url": request.image_url,
+            "receipt_url": request.receipt_url,
         }
 
         # Initialize the AI flow with the image URL
@@ -260,7 +260,7 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
             description=processed_state.merchant,
             category=processed_state.category,
             date=processed_state.date,
-            receipt_url=request.image_url,
+            receipt_url=request.receipt_url,
             status="ai_processed",
             merchant=processed_state.merchant,
             items=(

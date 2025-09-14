@@ -1,4 +1,8 @@
-import type { Expense, ExpenseReviewData, ExpenseResumeRequest } from "~/types/expense";
+import type {
+  Expense,
+  ExpenseReviewData,
+  ExpenseResumeRequest,
+} from "~/types/expense";
 
 const API_BASE_URL = "http://localhost:8000";
 
@@ -11,7 +15,7 @@ export interface CreateExpenseRequest {
 }
 
 export interface CreateExpenseFromImageRequest {
-  image_url: string;
+  receipt_url: string;
 }
 
 export interface UploadResponse {
@@ -99,9 +103,7 @@ class ApiService {
     return this.handleResponse<ExpenseReviewData>(response);
   }
 
-  async resumeExpense(
-    data: ExpenseResumeRequest
-  ): Promise<ExpenseResponse> {
+  async resumeExpense(data: ExpenseResumeRequest): Promise<ExpenseResponse> {
     const response = await fetch(`${API_BASE_URL}/expenses/resume`, {
       method: "POST",
       headers: {
