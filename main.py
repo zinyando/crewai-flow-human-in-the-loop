@@ -67,6 +67,7 @@ class ExpenseResponse(BaseModel):
     tax: Optional[float] = None
     tip: Optional[float] = None
     notes: Optional[str] = None
+    reviewed: bool = False
 
 
 class ResumeExpenseRequest(BaseModel):
@@ -193,6 +194,7 @@ async def create_expense(request: ExpenseCreateFromImage):
             tax=processed_state.tax,
             tip=processed_state.tip,
             notes=processed_state.notes,
+            reviewed=processed_state.reviewed,
         )
 
         return expense
