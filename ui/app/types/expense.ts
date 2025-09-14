@@ -39,6 +39,7 @@ export interface ExpenseResumeRequest {
   description: string;
   category: string;
   date: string;
+  receipt_url?: string;
   merchant?: string;
   items?: ExpenseItem[];
   tax?: number;

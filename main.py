@@ -218,6 +218,7 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
     """
     Resume expense creation process with reviewed data
     """
+    print(f"Resume expense creation: {request}")
     try:
         # Create final expense with reviewed data
         expense_data = {
