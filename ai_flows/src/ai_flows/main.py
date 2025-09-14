@@ -11,7 +11,9 @@ import json
 from datetime import datetime
 from .persistence.supabase import SupabaseFlowPersistence
 
-persistence = SupabaseFlowPersistence()
+import dotenv
+
+dotenv.load_dotenv()
 
 os.environ["OPENAI_API_KEY"] = "your-api-key"
 
@@ -19,6 +21,8 @@ os.environ["OPENAI_API_KEY"] = "your-api-key"
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+persistence = SupabaseFlowPersistence()
 
 
 class ExpenseItem(BaseModel):
