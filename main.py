@@ -308,7 +308,28 @@ async def get_expenses():
         # Query all expenses from Supabase
         response = supabase.table("expenses").select("*").execute()
         
-        expenses = [ExpenseResponse(**expense_data) for expense_data in response.data]
+        expenses = []
+        for expense_data in response.data:
+            # Map database fields to ExpenseResponse fields with defaults for missing fields
+            expense_response = ExpenseResponse(
+                id=expense_data.get("id", ""),
+                expense_id=expense_data.get("expense_id", expense_data.get("id", "")),
+                flow_id=expense_data.get("flow_id", ""),
+                amount=expense_data.get("amount", 0),
+                description=expense_data.get("description", ""),
+                category=expense_data.get("category", "Other"),
+                date=expense_data.get("date", ""),
+                receipt_url=expense_data.get("receipt_url"),
+                status=expense_data.get("status", "completed"),
+                merchant=expense_data.get("merchant"),
+                items=expense_data.get("items"),
+                tax=expense_data.get("tax"),
+                tip=expense_data.get("tip"),
+                notes=expense_data.get("notes"),
+                reviewed=expense_data.get("reviewed", True),
+            )
+            expenses.append(expense_response)
+        
         return expenses
         
     except Exception as e:
@@ -338,7 +359,27 @@ async def get_expense(expense_id: str):
             )
         
         expense_data = response.data[0]
-        return ExpenseResponse(**expense_data)
+        
+        # Map database fields to ExpenseResponse fields with defaults for missing fields
+        expense_response = ExpenseResponse(
+            id=expense_data.get("id", ""),
+            expense_id=expense_data.get("expense_id", expense_data.get("id", "")),
+            flow_id=expense_data.get("flow_id", ""),
+            amount=expense_data.get("amount", 0),
+            description=expense_data.get("description", ""),
+            category=expense_data.get("category", "Other"),
+            date=expense_data.get("date", ""),
+            receipt_url=expense_data.get("receipt_url"),
+            status=expense_data.get("status", "completed"),
+            merchant=expense_data.get("merchant"),
+            items=expense_data.get("items"),
+            tax=expense_data.get("tax"),
+            tip=expense_data.get("tip"),
+            notes=expense_data.get("notes"),
+            reviewed=expense_data.get("reviewed", True),
+        )
+        
+        return expense_response
         
     except Exception as e:
         raise HTTPException(
