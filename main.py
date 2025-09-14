@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Optional
 from io import BytesIO
 import sys
+import asyncio
 
 from fastapi import FastAPI, File, UploadFile, HTTPException, Form
 from fastapi.responses import JSONResponse
@@ -154,7 +155,7 @@ async def create_expense(request: ExpenseCreateFromImage):
         expense_flow = ExpenseFlow()
 
         # Run the AI flow to process the image
-        result = expense_flow.kickoff(inputs={"image_url": request.image_url})
+        result = await asyncio.create_task(asyncio.to_thread(expense_flow.kickoff, inputs={"image_url": request.image_url}))
 
         # Get the processed state
         processed_state = expense_flow.state
