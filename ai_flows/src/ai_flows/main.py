@@ -46,7 +46,7 @@ class ExpenseState(BaseModel):
     date: str = Field(default="", description="Date of the expense")
     category: str = Field(default="", description="Expense category")
     category_id: str = Field(default="", description="Expense category ID")
-    image_url: HttpUrl = Field(default="", description="Valid image URL is required")
+    image_url: str = Field(default="", description="Valid image URL is required")
     items: Optional[List[ExpenseItem]] = Field(
         None, description="List of individual items"
     )
