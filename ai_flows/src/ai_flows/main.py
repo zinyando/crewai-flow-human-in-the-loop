@@ -40,13 +40,13 @@ class ExpenseItem(BaseModel):
 class ExpenseState(BaseModel):
     """Complete expense model matching the Zod schema"""
 
-    merchant: str = Field(..., description="The name of the merchant or store")
-    amount: float = Field(..., gt=0, description="The total amount of the expense")
+    merchant: str = Field(default="", description="The name of the merchant or store")
+    amount: float = Field(default=0.0, description="The total amount of the expense")
     currency: str = Field(default="USD", description="Currency code, e.g., USD, EUR")
-    date: str = Field(..., description="Date of the expense")
-    category: str = Field(..., description="Expense category")
-    category_id: str = Field(..., description="Expense category ID")
-    image_url: HttpUrl = Field(..., description="Valid image URL is required")
+    date: str = Field(default="", description="Date of the expense")
+    category: str = Field(default="", description="Expense category")
+    category_id: str = Field(default="", description="Expense category ID")
+    image_url: HttpUrl = Field(default="", description="Valid image URL is required")
     items: Optional[List[ExpenseItem]] = Field(
         None, description="List of individual items"
     )
