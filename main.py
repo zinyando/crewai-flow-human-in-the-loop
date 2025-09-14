@@ -84,10 +84,8 @@ class ResumeExpenseRequest(BaseModel):
     tip: Optional[float] = None
     notes: Optional[str] = None
     reviewed: bool = True
+    image_url: Optional[str] = None
 
-
-# In-memory storage for mocked data (replace with actual database in production)
-expenses_db = {}
 
 # Get the directory containing the built React app
 ui_dir = Path(__file__).parent / "ui" / "build" / "client"
@@ -221,23 +219,16 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
     Resume expense creation process with reviewed data
     """
     try:
-        # Check if expense exists in temporary storage
-        if request.expense_id not in expenses_db:
-            raise HTTPException(
-                status_code=404,
-                detail=f"Expense with ID {request.expense_id} not found",
-            )
-
         # Create final expense with reviewed data
         expense_data = {
-            "id": request.expense_id,  # Add id field
+            "id": "",
             "expense_id": request.expense_id,
             "flow_id": request.flow_id,
             "amount": request.amount,
             "description": request.description,
             "category": request.category,
             "date": request.date,
-            "receipt_url": expenses_db[request.expense_id].get("receipt_url"),
+            "image_url": request.image_url,
             "status": "completed",
             "merchant": request.merchant,
             "items": request.items,
@@ -245,12 +236,53 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
             "tip": request.tip,
             "notes": request.notes,
             "reviewed": request.reviewed,
+            "image_url": request.image_url,
         }
 
-        # Update in database
-        expenses_db[request.expense_id] = expense_data
+        # Initialize the AI flow with the image URL
+        expense_flow = ExpenseFlow()
 
-        return ExpenseResponse(**expense_data)
+        # Run the AI flow to process the image
+        result = await asyncio.create_task(
+            asyncio.to_thread(expense_flow.kickoff, inputs=expense_data)
+        )
+
+        # Get the processed state
+        processed_state = expense_flow.state
+        flow_id = expense_flow.state.id
+
+        # Create response object with AI-extracted data
+        expense = ExpenseResponse(
+            id=expense_flow.state.expense_id,  # Add id field
+            flow_id=flow_id,
+            expense_id=expense_flow.state.expense_id,
+            amount=processed_state.amount,
+            description=processed_state.merchant,
+            category=processed_state.category,
+            date=processed_state.date,
+            receipt_url=request.image_url,
+            status="ai_processed",
+            merchant=processed_state.merchant,
+            items=(
+                [
+                    {
+                        "description": item.description,
+                        "quantity": item.quantity,
+                        "unit_price": item.unit_price,
+                        "total": item.total,
+                    }
+                    for item in processed_state.items
+                ]
+                if processed_state.items
+                else None
+            ),
+            tax=processed_state.tax,
+            tip=processed_state.tip,
+            notes=processed_state.notes,
+            reviewed=processed_state.reviewed,
+        )
+
+        return expense
 
     except HTTPException:
         raise
