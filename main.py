@@ -55,6 +55,7 @@ class ExpenseCreateFromImage(BaseModel):
 
 class ExpenseResponse(BaseModel):
     id: str
+    flow_id: str
     amount: float
     description: str
     category: str
@@ -155,15 +156,21 @@ async def create_expense(request: ExpenseCreateFromImage):
         expense_flow = ExpenseFlow()
 
         # Run the AI flow to process the image
-        result = await asyncio.create_task(asyncio.to_thread(expense_flow.kickoff, inputs={"image_url": request.image_url}))
+        result = await asyncio.create_task(
+            asyncio.to_thread(
+                expense_flow.kickoff, inputs={"image_url": request.image_url}
+            )
+        )
 
         # Get the processed state
         processed_state = expense_flow.state
+        flow_id = expense_flow.state.id
 
         # Create response object with AI-extracted data
         expense = ExpenseResponse(
+            flow_id=flow_id,
             amount=processed_state.amount,
-            description=processed_state.description,
+            description=f"{processed_state.merchant} (AI processed)",
             category=processed_state.category,
             date=processed_state.date,
             receipt_url=request.image_url,

@@ -220,17 +220,17 @@ class ExpenseFlow(Flow[ExpenseState]):
             else:
                 expense_data["items"] = None
 
-            # Insert into Supabase expenses table
-            response = supabase.table("expenses").insert(expense_data).execute()
+            # # Insert into Supabase expenses table
+            # response = supabase.table("expenses").insert(expense_data).execute()
 
-            # Check if the insert was successful
-            if hasattr(response, "error") and response.error:
-                print(f"Error saving expense: {response.error}")
-                raise Exception(f"Database error: {response.error}")
+            # # Check if the insert was successful
+            # if hasattr(response, "error") and response.error:
+            #     print(f"Error saving expense: {response.error}")
+            #     raise Exception(f"Database error: {response.error}")
 
-            print(
-                f"Expense saved successfully with ID: {response.data[0]['id'] if response.data else 'Unknown'}"
-            )
+            # print(
+            #     f"Expense saved successfully with ID: {response.data[0]['id'] if response.data else 'Unknown'}"
+            # )
 
         except Exception as e:
             print(f"Failed to save expense: {str(e)}")
