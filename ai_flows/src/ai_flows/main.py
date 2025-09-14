@@ -2,12 +2,16 @@
 from pydantic import BaseModel, Field, HttpUrl
 from typing import List, Optional
 from crewai.flow import Flow, listen, start
+from crewai.flow.persistence import persist
 
 import os
 from litellm import completion
 from supabase import create_client, Client
 import json
 from datetime import datetime
+from ai_flows.persistence.supabase import SupabaseFlowPersistence
+
+persistence = SupabaseFlowPersistence()
 
 os.environ["OPENAI_API_KEY"] = "your-api-key"
 
@@ -28,6 +32,7 @@ class ExpenseItem(BaseModel):
     total: float = Field(..., ge=0, description="Total amount for this item")
 
 
+@persist(persistence=persistence)
 class ExpenseState(BaseModel):
     """Complete expense model matching the Zod schema"""
 
