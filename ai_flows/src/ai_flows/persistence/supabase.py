@@ -51,9 +51,9 @@ class SupabaseFlowPersistence(FlowPersistence):
             )
 
         self.supabase: Client = create_client(self.supabase_url, self.supabase_key)
-        self.init_table()
+        self.init_db()
 
-    def init_table(self) -> None:
+    def init_db(self) -> None:
         """Create the necessary table if it doesn't exist.
 
         Note: This requires the table to be created manually in Supabase or via SQL.

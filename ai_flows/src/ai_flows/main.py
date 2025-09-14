@@ -9,7 +9,7 @@ from litellm import completion
 from supabase import create_client, Client
 import json
 from datetime import datetime
-from ai_flows.persistence.supabase import SupabaseFlowPersistence
+from .persistence.supabase import SupabaseFlowPersistence
 
 persistence = SupabaseFlowPersistence()
 

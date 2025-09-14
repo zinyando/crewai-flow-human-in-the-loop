@@ -3,6 +3,7 @@ import uuid
 from datetime import datetime
 from typing import Optional
 from io import BytesIO
+import sys
 
 from fastapi import FastAPI, File, UploadFile, HTTPException, Form
 from fastapi.responses import JSONResponse
@@ -13,6 +14,10 @@ import uvicorn
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pathlib import Path
+
+# Add the ai_flows module to the path
+sys.path.append(str(Path(__file__).parent / "ai_flows" / "src"))
+from ai_flows.main import ExpenseFlow, ExpenseState
 
 # Load environment variables
 load_dotenv()
@@ -43,6 +48,7 @@ class ExpenseCreate(BaseModel):
     date: Optional[str] = None
 
 
+
 class ExpenseResponse(BaseModel):
     id: str
     amount: float
@@ -51,6 +57,11 @@ class ExpenseResponse(BaseModel):
     date: str
     receipt_url: Optional[str] = None
     status: str
+    merchant: Optional[str] = None
+    items: Optional[list] = None
+    tax: Optional[float] = None
+    tip: Optional[float] = None
+    notes: Optional[str] = None
 
 
 class ResumeExpenseRequest(BaseModel):
@@ -130,47 +141,110 @@ async def upload_image(file: UploadFile = File(...)):
 
 @app.post("/expenses", response_model=ExpenseResponse)
 async def create_expense(
-    amount: float = Form(...),
-    description: str = Form(...),
-    category: str = Form(...),
+    amount: Optional[float] = Form(None),
+    description: Optional[str] = Form(None),
+    category: Optional[str] = Form(None),
     date: Optional[str] = Form(None),
     receipt: Optional[UploadFile] = File(None),
 ):
     """
-    Create a new expense (mocked implementation)
-    Optionally upload a receipt image
+    Create a new expense - supports both manual entry and AI-powered receipt processing
+    
+    For manual entry: provide amount, description, category (receipt optional)
+    For AI processing: provide only receipt file, AI will extract all details
     """
     try:
         # Generate unique expense ID
         expense_id = str(uuid.uuid4())
-
-        # Handle receipt upload if provided
-        receipt_url = None
-        if receipt:
-            # Upload receipt image
+        
+        # Determine if this is AI-powered processing or manual entry
+        if receipt and not amount:
+            # AI-powered receipt processing
+            # First upload the receipt to get URL
             upload_response = await upload_image(receipt)
             receipt_url = upload_response["url"]
+            
+            # Initialize the AI flow with the image URL
+            expense_flow = ExpenseFlow()
+            
+            # Set the initial state with the image URL
+            expense_flow.state = ExpenseState(
+                merchant="",  # Will be extracted by AI
+                amount=0.0,  # Will be extracted by AI
+                currency="USD",
+                date="",  # Will be extracted by AI
+                category="",  # Will be categorized by AI
+                category_id="",  # Will be set by AI
+                image_url=receipt_url,
+            )
+            
+            # Run the AI flow to process the image
+            result = expense_flow.kickoff()
+            
+            # Get the processed state
+            processed_state = expense_flow.state
+            
+            # Create response object with AI-extracted data
+            expense = ExpenseResponse(
+                id=expense_id,
+                amount=processed_state.amount,
+                description=f"Expense at {processed_state.merchant}",
+                category=processed_state.category,
+                date=processed_state.date,
+                receipt_url=receipt_url,
+                status="ai_processed",
+                merchant=processed_state.merchant,
+                items=[
+                    {
+                        "description": item.description,
+                        "quantity": item.quantity,
+                        "unit_price": item.unit_price,
+                        "total": item.total,
+                    }
+                    for item in processed_state.items
+                ] if processed_state.items else None,
+                tax=processed_state.tax,
+                tip=processed_state.tip,
+                notes=processed_state.notes,
+            )
+            
+        else:
+            # Manual expense entry (traditional flow)
+            if not amount or not description or not category:
+                raise HTTPException(
+                    status_code=400,
+                    detail="For manual entry, amount, description, and category are required"
+                )
+            
+            # Handle receipt upload if provided
+            receipt_url = None
+            if receipt:
+                upload_response = await upload_image(receipt)
+                receipt_url = upload_response["url"]
 
-        # Create expense object
-        expense_date = date if date else datetime.now().isoformat()
+            # Create expense object
+            expense_date = date if date else datetime.now().isoformat()
 
-        expense = ExpenseResponse(
-            id=expense_id,
-            amount=amount,
-            description=description,
-            category=category,
-            date=expense_date,
-            receipt_url=receipt_url,
-            status="created",
-        )
+            expense = ExpenseResponse(
+                id=expense_id,
+                amount=amount,
+                description=description,
+                category=category,
+                date=expense_date,
+                receipt_url=receipt_url,
+                status="manual_entry",
+            )
 
         # Store in mock database
         expenses_db[expense_id] = expense.dict()
 
         return expense
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating expense: {str(e)}")
+
 
 
 @app.post("/expenses/resume", response_model=ExpenseResponse)

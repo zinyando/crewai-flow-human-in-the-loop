@@ -10,6 +10,7 @@ export interface CreateExpenseRequest {
   receipt?: File;
 }
 
+
 export interface UploadResponse {
   message: string;
   filename: string;
@@ -26,6 +27,16 @@ export interface ExpenseResponse {
   date: string;
   receipt_url?: string;
   status: string;
+  merchant?: string;
+  items?: Array<{
+    description: string;
+    quantity?: number;
+    unit_price?: number;
+    total: number;
+  }>;
+  tax?: number;
+  tip?: number;
+  notes?: string;
 }
 
 class ApiService {
@@ -71,6 +82,7 @@ class ApiService {
     return this.handleResponse<ExpenseResponse>(response);
   }
 
+
   async getExpenses(): Promise<ExpenseResponse[]> {
     const response = await fetch(`${API_BASE_URL}/expenses`);
     return this.handleResponse<ExpenseResponse[]>(response);
@@ -86,7 +98,7 @@ class ApiService {
     return {
       id: apiExpense.id,
       date: apiExpense.date,
-      merchant: 'Unknown', // API doesn't have merchant field, could be extracted from description
+      merchant: apiExpense.merchant || 'Unknown',
       description: apiExpense.description,
       category: apiExpense.category,
       amount: apiExpense.amount,

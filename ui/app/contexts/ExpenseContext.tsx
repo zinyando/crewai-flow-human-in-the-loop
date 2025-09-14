@@ -41,6 +41,8 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
   const addExpense = async (expenseData: ExpenseFormData, receiptFile?: File) => {
     try {
       setError(null);
+      
+      // Use unified /expenses endpoint that handles both manual and AI processing
       const createRequest: CreateExpenseRequest = {
         amount: expenseData.amount,
         description: expenseData.description,
