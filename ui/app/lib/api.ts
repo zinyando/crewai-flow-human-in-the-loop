@@ -88,12 +88,12 @@ class ApiService {
   async createExpenseFromImage(
     data: CreateExpenseFromImageRequest
   ): Promise<ExpenseResponse> {
-    const formData = new FormData();
-    formData.append("image_url", data.image_url);
-
     const response = await fetch(`${API_BASE_URL}/expenses`, {
       method: "POST",
-      body: formData,
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
     });
 
     return this.handleResponse<ExpenseResponse>(response);

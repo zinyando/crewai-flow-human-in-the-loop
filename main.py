@@ -48,6 +48,10 @@ class ExpenseCreate(BaseModel):
     date: Optional[str] = None
 
 
+class ExpenseCreateFromImage(BaseModel):
+    image_url: str
+
+
 class ExpenseResponse(BaseModel):
     id: str
     amount: float
@@ -139,7 +143,7 @@ async def upload_image(file: UploadFile = File(...)):
 
 
 @app.post("/expenses", response_model=ExpenseResponse)
-async def create_expense(image_url: str = Form(...)):
+async def create_expense(request: ExpenseCreateFromImage):
     """
     Create a new expense from an uploaded image using AI flow
 
@@ -150,7 +154,7 @@ async def create_expense(image_url: str = Form(...)):
         expense_flow = ExpenseFlow()
 
         # Run the AI flow to process the image
-        result = expense_flow.kickoff(inputs={"image_url": image_url})
+        result = expense_flow.kickoff(inputs={"image_url": request.image_url})
 
         # Get the processed state
         processed_state = expense_flow.state
@@ -161,7 +165,7 @@ async def create_expense(image_url: str = Form(...)):
             description=processed_state.description,
             category=processed_state.category,
             date=processed_state.date,
-            receipt_url=image_url,
+            receipt_url=request.image_url,
             status="ai_processed",
             merchant=processed_state.merchant,
             items=(
