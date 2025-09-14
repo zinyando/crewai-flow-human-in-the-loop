@@ -17,6 +17,7 @@ export function AddExpenseModal() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -67,7 +68,10 @@ export function AddExpenseModal() {
         setError(null);
 
         // Use the new two-step flow: upload image → process with AI
-        await addExpenseFromImage(selectedFile);
+        await addExpenseFromImage(selectedFile, () => {
+          setUploading(false);
+          setProcessing(true);
+        });
 
         // Reset form
         setSelectedImage(null);
@@ -80,6 +84,7 @@ export function AddExpenseModal() {
         setError(err instanceof Error ? err.message : 'Failed to upload expense');
       } finally {
         setUploading(false);
+        setProcessing(false);
       }
     }
   };
@@ -188,13 +193,13 @@ export function AddExpenseModal() {
             {selectedImage && (
               <Button
                 onClick={handleUpload}
-                disabled={uploading}
+                disabled={uploading || processing}
                 className="bg-blue-600 hover:bg-blue-700 cursor-pointer disabled:opacity-50"
               >
-                {uploading ? (
+                {uploading || processing ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Uploading...
+                    {uploading ? 'Uploading...' : 'Processing...'}
                   </>
                 ) : (
                   'Upload Receipt'

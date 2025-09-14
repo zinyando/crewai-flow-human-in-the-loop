@@ -7,7 +7,7 @@ interface ExpenseContextType {
   loading: boolean;
   error: string | null;
   addExpense: (expense: ExpenseFormData, receiptFile?: File) => Promise<void>;
-  addExpenseFromImage: (receiptFile: File) => Promise<void>;
+  addExpenseFromImage: (receiptFile: File, onUploadComplete?: () => void) => Promise<void>;
   deleteExpense: (id: string) => void;
   refreshExpenses: () => Promise<void>;
 }
@@ -62,12 +62,17 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addExpenseFromImage = async (receiptFile: File) => {
+  const addExpenseFromImage = async (receiptFile: File, onUploadComplete?: () => void) => {
     try {
       setError(null);
       
       // Step 1: Upload the image to get the image_url
       const uploadResponse = await apiService.uploadImage(receiptFile);
+      
+      // Notify that upload is complete and processing begins
+      if (onUploadComplete) {
+        onUploadComplete();
+      }
       
       // Step 2: Process the uploaded image with AI flow
       const createRequest: CreateExpenseFromImageRequest = {
