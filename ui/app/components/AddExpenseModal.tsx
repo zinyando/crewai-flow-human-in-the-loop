@@ -11,7 +11,7 @@ import { Plus, Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useExpenses } from "~/contexts/ExpenseContext";
 
 export function AddExpenseModal() {
-  const { addExpense } = useExpenses();
+  const { addExpenseFromImage } = useExpenses();
   const [open, setOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -66,14 +66,8 @@ export function AddExpenseModal() {
         setUploading(true);
         setError(null);
 
-        // Create expense with the actual file, which will be uploaded via the API
-        await addExpense({
-          date: new Date().toISOString().split("T")[0],
-          merchant: "Uploaded Receipt",
-          description: "Expense from uploaded image",
-          category: "Other",
-          amount: 0,
-        }, selectedFile);
+        // Use the new two-step flow: upload image → process with AI
+        await addExpenseFromImage(selectedFile);
 
         // Reset form
         setSelectedImage(null);

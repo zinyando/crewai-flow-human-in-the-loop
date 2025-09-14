@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { Expense, ExpenseFormData } from '~/types/expense';
-import { apiService, type CreateExpenseRequest } from '~/lib/api';
+import { apiService, type CreateExpenseRequest, type CreateExpenseFromImageRequest } from '~/lib/api';
 
 interface ExpenseContextType {
   expenses: Expense[];
   loading: boolean;
   error: string | null;
   addExpense: (expense: ExpenseFormData, receiptFile?: File) => Promise<void>;
+  addExpenseFromImage: (receiptFile: File) => Promise<void>;
   deleteExpense: (id: string) => void;
   refreshExpenses: () => Promise<void>;
 }
@@ -61,13 +62,35 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const addExpenseFromImage = async (receiptFile: File) => {
+    try {
+      setError(null);
+      
+      // Step 1: Upload the image to get the image_url
+      const uploadResponse = await apiService.uploadImage(receiptFile);
+      
+      // Step 2: Process the uploaded image with AI flow
+      const createRequest: CreateExpenseFromImageRequest = {
+        image_url: uploadResponse.url,
+      };
+
+      const apiExpense = await apiService.createExpenseFromImage(createRequest);
+      const uiExpense = apiService.convertToExpense(apiExpense);
+      setExpenses(prev => [uiExpense, ...prev]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to create expense from image');
+      console.error('Failed to create expense from image:', err);
+      throw err; // Re-throw so UI can handle it
+    }
+  };
+
   const deleteExpense = (id: string) => {
     // Note: Backend doesn't have delete endpoint yet, so we'll just remove from UI
     setExpenses(prev => prev.filter(expense => expense.id !== id));
   };
 
   return (
-    <ExpenseContext.Provider value={{ expenses, loading, error, addExpense, deleteExpense, refreshExpenses }}>
+    <ExpenseContext.Provider value={{ expenses, loading, error, addExpense, addExpenseFromImage, deleteExpense, refreshExpenses }}>
       {children}
     </ExpenseContext.Provider>
   );

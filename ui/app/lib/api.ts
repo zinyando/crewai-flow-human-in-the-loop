@@ -1,6 +1,6 @@
-import type { Expense } from '~/types/expense';
+import type { Expense } from "~/types/expense";
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = "http://localhost:8000";
 
 export interface CreateExpenseRequest {
   amount: number;
@@ -10,6 +10,9 @@ export interface CreateExpenseRequest {
   receipt?: File;
 }
 
+export interface CreateExpenseFromImageRequest {
+  image_url: string;
+}
 
 export interface UploadResponse {
   message: string;
@@ -50,10 +53,10 @@ class ApiService {
 
   async uploadImage(file: File): Promise<UploadResponse> {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append("file", file);
 
     const response = await fetch(`${API_BASE_URL}/upload`, {
-      method: 'POST',
+      method: "POST",
       body: formData,
     });
 
@@ -62,26 +65,39 @@ class ApiService {
 
   async createExpense(data: CreateExpenseRequest): Promise<ExpenseResponse> {
     const formData = new FormData();
-    formData.append('amount', data.amount.toString());
-    formData.append('description', data.description);
-    formData.append('category', data.category);
-    
+    formData.append("amount", data.amount.toString());
+    formData.append("description", data.description);
+    formData.append("category", data.category);
+
     if (data.date) {
-      formData.append('date', data.date);
+      formData.append("date", data.date);
     }
-    
+
     if (data.receipt) {
-      formData.append('receipt', data.receipt);
+      formData.append("receipt", data.receipt);
     }
 
     const response = await fetch(`${API_BASE_URL}/expenses`, {
-      method: 'POST',
+      method: "POST",
       body: formData,
     });
 
     return this.handleResponse<ExpenseResponse>(response);
   }
 
+  async createExpenseFromImage(
+    data: CreateExpenseFromImageRequest
+  ): Promise<ExpenseResponse> {
+    const response = await fetch(`${API_BASE_URL}/expenses`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    return this.handleResponse<ExpenseResponse>(response);
+  }
 
   async getExpenses(): Promise<ExpenseResponse[]> {
     const response = await fetch(`${API_BASE_URL}/expenses`);
@@ -98,7 +114,7 @@ class ApiService {
     return {
       id: apiExpense.id,
       date: apiExpense.date,
-      merchant: apiExpense.merchant || 'Unknown',
+      merchant: apiExpense.merchant || "Unknown",
       description: apiExpense.description,
       category: apiExpense.category,
       amount: apiExpense.amount,
