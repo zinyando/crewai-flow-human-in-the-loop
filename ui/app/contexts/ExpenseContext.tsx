@@ -1,13 +1,16 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import type { Expense, ExpenseFormData } from '~/types/expense';
+import type { Expense, ExpenseFormData, ExpenseReviewData, ExpenseResumeRequest } from '~/types/expense';
 import { apiService, type CreateExpenseRequest, type CreateExpenseFromImageRequest } from '~/lib/api';
 
 interface ExpenseContextType {
   expenses: Expense[];
   loading: boolean;
   error: string | null;
+  pendingReview: ExpenseReviewData | null;
   addExpense: (expense: ExpenseFormData, receiptFile?: File) => Promise<void>;
-  addExpenseFromImage: (receiptFile: File, onUploadComplete?: () => void) => Promise<void>;
+  addExpenseFromImage: (receiptFile: File, onUploadComplete?: () => void) => Promise<ExpenseReviewData>;
+  confirmExpense: (reviewData: ExpenseReviewData) => Promise<void>;
+  clearPendingReview: () => void;
   deleteExpense: (id: string) => void;
   refreshExpenses: () => Promise<void>;
 }
@@ -18,6 +21,7 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pendingReview, setPendingReview] = useState<ExpenseReviewData | null>(null);
 
   // Load expenses from API on mount
   useEffect(() => {
@@ -62,7 +66,7 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addExpenseFromImage = async (receiptFile: File, onUploadComplete?: () => void) => {
+  const addExpenseFromImage = async (receiptFile: File, onUploadComplete?: () => void): Promise<ExpenseReviewData> => {
     try {
       setError(null);
       
@@ -79,14 +83,48 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
         image_url: uploadResponse.url,
       };
 
-      const apiExpense = await apiService.createExpenseFromImage(createRequest);
-      const uiExpense = apiService.convertToExpense(apiExpense);
-      setExpenses(prev => [uiExpense, ...prev]);
+      const reviewData = await apiService.createExpenseFromImage(createRequest);
+      setPendingReview(reviewData);
+      return reviewData;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create expense from image');
       console.error('Failed to create expense from image:', err);
       throw err; // Re-throw so UI can handle it
     }
+  };
+
+  const confirmExpense = async (reviewData: ExpenseReviewData) => {
+    try {
+      setError(null);
+      
+      const resumeRequest: ExpenseResumeRequest = {
+        expense_id: reviewData.expense_id,
+        flow_id: reviewData.flow_id,
+        amount: reviewData.amount,
+        description: reviewData.description,
+        category: reviewData.category,
+        date: reviewData.date,
+        merchant: reviewData.merchant,
+        items: reviewData.items,
+        tax: reviewData.tax,
+        tip: reviewData.tip,
+        notes: reviewData.notes,
+        reviewed: true,
+      };
+
+      const apiExpense = await apiService.resumeExpense(resumeRequest);
+      const uiExpense = apiService.convertToExpense(apiExpense);
+      setExpenses(prev => [uiExpense, ...prev]);
+      setPendingReview(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to confirm expense');
+      console.error('Failed to confirm expense:', err);
+      throw err;
+    }
+  };
+
+  const clearPendingReview = () => {
+    setPendingReview(null);
   };
 
   const deleteExpense = (id: string) => {
@@ -95,7 +133,18 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ExpenseContext.Provider value={{ expenses, loading, error, addExpense, addExpenseFromImage, deleteExpense, refreshExpenses }}>
+    <ExpenseContext.Provider value={{ 
+      expenses, 
+      loading, 
+      error, 
+      pendingReview, 
+      addExpense, 
+      addExpenseFromImage, 
+      confirmExpense, 
+      clearPendingReview, 
+      deleteExpense, 
+      refreshExpenses 
+    }}>
       {children}
     </ExpenseContext.Provider>
   );

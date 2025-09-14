@@ -9,9 +9,10 @@ import {
 import { Button } from "./ui/button";
 import { Plus, Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useExpenses } from "~/contexts/ExpenseContext";
+import { ExpenseReviewModal } from "./ExpenseReviewModal";
 
 export function AddExpenseModal() {
-  const { addExpenseFromImage } = useExpenses();
+  const { addExpenseFromImage, pendingReview, confirmExpense, clearPendingReview } = useExpenses();
   const [open, setOpen] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -19,6 +20,7 @@ export function AddExpenseModal() {
   const [uploading, setUploading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (file: File) => {
@@ -67,16 +69,17 @@ export function AddExpenseModal() {
         setUploading(true);
         setError(null);
 
-        // Use the new two-step flow: upload image → process with AI
+        // Use the new two-step flow: upload image → process with AI → review
         await addExpenseFromImage(selectedFile, () => {
           setUploading(false);
           setProcessing(true);
         });
 
-        // Reset form
+        // Reset upload form and open review modal
         setSelectedImage(null);
         setSelectedFile(null);
         setOpen(false);
+        setReviewModalOpen(true);
         if (fileInputRef.current) {
           fileInputRef.current.value = "";
         }
@@ -102,14 +105,27 @@ export function AddExpenseModal() {
     fileInputRef.current?.click();
   };
 
+  const handleConfirmExpense = async (reviewData: any) => {
+    await confirmExpense(reviewData);
+    setReviewModalOpen(false);
+  };
+
+  const handleReviewModalClose = (open: boolean) => {
+    setReviewModalOpen(open);
+    if (!open) {
+      clearPendingReview();
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
-          <Plus className="h-4 w-4 mr-2" />
-          Add Expense
-        </Button>
-      </DialogTrigger>
+    <>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button className="bg-blue-600 hover:bg-blue-700 text-white cursor-pointer">
+            <Plus className="h-4 w-4 mr-2" />
+            Add Expense
+          </Button>
+        </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Upload Expense Receipt</DialogTitle>
@@ -210,5 +226,13 @@ export function AddExpenseModal() {
         </div>
       </DialogContent>
     </Dialog>
+    
+    <ExpenseReviewModal
+      open={reviewModalOpen}
+      onOpenChange={handleReviewModalClose}
+      reviewData={pendingReview}
+      onConfirm={handleConfirmExpense}
+    />
+  </>
   );
 }

@@ -1,4 +1,4 @@
-import type { Expense } from "~/types/expense";
+import type { Expense, ExpenseReviewData, ExpenseResumeRequest } from "~/types/expense";
 
 const API_BASE_URL = "http://localhost:8000";
 
@@ -87,8 +87,22 @@ class ApiService {
 
   async createExpenseFromImage(
     data: CreateExpenseFromImageRequest
-  ): Promise<ExpenseResponse> {
+  ): Promise<ExpenseReviewData> {
     const response = await fetch(`${API_BASE_URL}/expenses`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    return this.handleResponse<ExpenseReviewData>(response);
+  }
+
+  async resumeExpense(
+    data: ExpenseResumeRequest
+  ): Promise<ExpenseResponse> {
+    const response = await fetch(`${API_BASE_URL}/expenses/resume`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -119,6 +133,19 @@ class ApiService {
       category: apiExpense.category,
       amount: apiExpense.amount,
       image: apiExpense.receipt_url,
+    };
+  }
+
+  // Convert review data to expense format
+  convertReviewToExpense(reviewData: ExpenseReviewData): Expense {
+    return {
+      id: reviewData.expense_id,
+      date: reviewData.date,
+      merchant: reviewData.merchant || "Unknown",
+      description: reviewData.description,
+      category: reviewData.category,
+      amount: reviewData.amount,
+      image: reviewData.receipt_url,
     };
   }
 }

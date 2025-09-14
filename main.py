@@ -54,6 +54,7 @@ class ExpenseCreateFromImage(BaseModel):
 
 
 class ExpenseResponse(BaseModel):
+    id: str  # Changed from expense_id to match frontend expectation
     expense_id: str
     flow_id: str
     amount: float
@@ -72,7 +73,17 @@ class ExpenseResponse(BaseModel):
 
 class ResumeExpenseRequest(BaseModel):
     expense_id: str
-    additional_notes: Optional[str] = None
+    flow_id: str
+    amount: float
+    description: str
+    category: str
+    date: str
+    merchant: Optional[str] = None
+    items: Optional[list] = None
+    tax: Optional[float] = None
+    tip: Optional[float] = None
+    notes: Optional[str] = None
+    reviewed: bool = True
 
 
 # In-memory storage for mocked data (replace with actual database in production)
@@ -169,6 +180,7 @@ async def create_expense(request: ExpenseCreateFromImage):
 
         # Create response object with AI-extracted data
         expense = ExpenseResponse(
+            id=expense_flow.state.expense_id,  # Add id field
             flow_id=flow_id,
             expense_id=expense_flow.state.expense_id,
             amount=processed_state.amount,
@@ -197,6 +209,9 @@ async def create_expense(request: ExpenseCreateFromImage):
             reviewed=processed_state.reviewed,
         )
 
+        # Store in temporary database for resume functionality
+        expenses_db[expense.expense_id] = expense.dict()
+
         return expense
 
     except Exception as e:
@@ -206,25 +221,36 @@ async def create_expense(request: ExpenseCreateFromImage):
 @app.post("/expenses/resume", response_model=ExpenseResponse)
 async def resume_expense_creation(request: ResumeExpenseRequest):
     """
-    Resume expense creation process (mocked implementation)
+    Resume expense creation process with reviewed data
     """
     try:
-        # Check if expense exists
+        # Check if expense exists in temporary storage
         if request.expense_id not in expenses_db:
             raise HTTPException(
                 status_code=404,
                 detail=f"Expense with ID {request.expense_id} not found",
             )
 
-        # Get existing expense
-        expense_data = expenses_db[request.expense_id].copy()
+        # Create final expense with reviewed data
+        expense_data = {
+            "id": request.expense_id,  # Add id field
+            "expense_id": request.expense_id,
+            "flow_id": request.flow_id,
+            "amount": request.amount,
+            "description": request.description,
+            "category": request.category,
+            "date": request.date,
+            "receipt_url": expenses_db[request.expense_id].get("receipt_url"),
+            "status": "completed",
+            "merchant": request.merchant,
+            "items": request.items,
+            "tax": request.tax,
+            "tip": request.tip,
+            "notes": request.notes,
+            "reviewed": request.reviewed,
+        }
 
-        # Update status and add notes if provided
-        expense_data["status"] = "resumed"
-        if request.additional_notes:
-            expense_data["additional_notes"] = request.additional_notes
-
-        # Update in mock database
+        # Update in database
         expenses_db[request.expense_id] = expense_data
 
         return ExpenseResponse(**expense_data)
@@ -237,6 +263,14 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
         )
 
 
+@app.get("/expenses", response_model=list[ExpenseResponse])
+async def get_expenses():
+    """
+    Get all expenses
+    """
+    return [ExpenseResponse(**expense_data) for expense_data in expenses_db.values()]
+
+
 @app.get("/expenses/{expense_id}", response_model=ExpenseResponse)
 async def get_expense(expense_id: str):
     """
@@ -246,16 +280,8 @@ async def get_expense(expense_id: str):
         raise HTTPException(
             status_code=404, detail=f"Expense with ID {expense_id} not found"
         )
-
+    
     return ExpenseResponse(**expenses_db[expense_id])
-
-
-@app.get("/expenses", response_model=list[ExpenseResponse])
-async def list_expenses():
-    """
-    List all expenses (helper endpoint for testing)
-    """
-    return [ExpenseResponse(**expense) for expense in expenses_db.values()]
 
 
 # Catch-all route for React app - MUST be last to avoid intercepting API routes
