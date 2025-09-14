@@ -218,7 +218,6 @@ async def resume_expense_creation(request: ResumeExpenseRequest):
     """
     Resume expense creation process with reviewed data
     """
-    print(f"Resume expense creation: {request}")
     try:
         # Create final expense with reviewed data
         expense_data = {
@@ -307,7 +306,7 @@ async def get_expenses():
     try:
         # Query all expenses from Supabase
         response = supabase.table("expenses").select("*").execute()
-        
+
         expenses = []
         for expense_data in response.data:
             # Map database fields to ExpenseResponse fields with defaults for missing fields
@@ -317,7 +316,7 @@ async def get_expenses():
                 flow_id=expense_data.get("flow_id", ""),
                 amount=expense_data.get("amount", 0),
                 description=expense_data.get("description", ""),
-                category=expense_data.get("category", "Other"),
+                category=expense_data.get("category") or "Other",
                 date=expense_data.get("date", ""),
                 receipt_url=expense_data.get("receipt_url"),
                 status=expense_data.get("status", "completed"),
@@ -329,9 +328,9 @@ async def get_expenses():
                 reviewed=expense_data.get("reviewed", True),
             )
             expenses.append(expense_response)
-        
+
         return expenses
-        
+
     except Exception as e:
         raise HTTPException(
             status_code=500, detail=f"Error fetching expenses: {str(e)}"
@@ -351,15 +350,20 @@ async def get_expense(expense_id: str):
 
     try:
         # Query the expense from Supabase
-        response = supabase.table("expenses").select("*").eq("expense_id", expense_id).execute()
-        
+        response = (
+            supabase.table("expenses")
+            .select("*")
+            .eq("expense_id", expense_id)
+            .execute()
+        )
+
         if not response.data:
             raise HTTPException(
                 status_code=404, detail=f"Expense with ID {expense_id} not found"
             )
-        
+
         expense_data = response.data[0]
-        
+
         # Map database fields to ExpenseResponse fields with defaults for missing fields
         expense_response = ExpenseResponse(
             id=expense_data.get("id", ""),
@@ -367,7 +371,7 @@ async def get_expense(expense_id: str):
             flow_id=expense_data.get("flow_id", ""),
             amount=expense_data.get("amount", 0),
             description=expense_data.get("description", ""),
-            category=expense_data.get("category", "Other"),
+            category=expense_data.get("category") or "Other",
             date=expense_data.get("date", ""),
             receipt_url=expense_data.get("receipt_url"),
             status=expense_data.get("status", "completed"),
@@ -378,13 +382,11 @@ async def get_expense(expense_id: str):
             notes=expense_data.get("notes"),
             reviewed=expense_data.get("reviewed", True),
         )
-        
+
         return expense_response
-        
+
     except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Error fetching expense: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Error fetching expense: {str(e)}")
 
 
 # Catch-all route for React app - MUST be last to avoid intercepting API routes

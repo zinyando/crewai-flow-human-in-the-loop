@@ -28,6 +28,8 @@ export interface UploadResponse {
 
 export interface ExpenseResponse {
   id: string;
+  expense_id: string;
+  flow_id: string;
   amount: number;
   description: string;
   category: string;
@@ -44,6 +46,7 @@ export interface ExpenseResponse {
   tax?: number;
   tip?: number;
   notes?: string;
+  reviewed: boolean;
 }
 
 class ApiService {
