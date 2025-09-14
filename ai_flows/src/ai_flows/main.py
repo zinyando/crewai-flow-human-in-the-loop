@@ -103,7 +103,21 @@ class ExpenseFlow(Flow[ExpenseState]):
             response_format=ExpenseState,
         )
 
-        self.state = response
+        data = response["choices"][0]["message"]["content"]
+        data = json.loads(data)
+        expense_data = ExpenseState(**data)
+
+        self.state.merchant = expense_data.merchant
+        self.state.amount = expense_data.amount
+        self.state.currency = expense_data.currency
+        self.state.date = expense_data.date
+        self.state.category = expense_data.category
+        self.state.category_id = expense_data.category_id
+        self.state.image_url = expense_data.image_url
+        self.state.items = expense_data.items
+        self.state.tax = expense_data.tax
+        self.state.tip = expense_data.tip
+        self.state.notes = expense_data.notes
 
     @listen(extract_expense_data)
     def categorize_expense(self):
