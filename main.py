@@ -209,9 +209,6 @@ async def create_expense(request: ExpenseCreateFromImage):
             reviewed=processed_state.reviewed,
         )
 
-        # Store in temporary database for resume functionality
-        expenses_db[expense.expense_id] = expense.dict()
-
         return expense
 
     except Exception as e:
@@ -280,7 +277,7 @@ async def get_expense(expense_id: str):
         raise HTTPException(
             status_code=404, detail=f"Expense with ID {expense_id} not found"
         )
-    
+
     return ExpenseResponse(**expenses_db[expense_id])
 
 
