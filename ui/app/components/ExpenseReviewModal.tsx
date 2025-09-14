@@ -52,7 +52,13 @@ export function ExpenseReviewModal({
 
   React.useEffect(() => {
     if (reviewData) {
-      setEditedData({ ...reviewData });
+      // Convert date from MM/DD/YYYY to YYYY-MM-DD format for HTML date input
+      const convertedData = { ...reviewData };
+      if (convertedData.date && convertedData.date.includes("/")) {
+        const [month, day, year] = convertedData.date.split("/");
+        convertedData.date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      }
+      setEditedData(convertedData);
     }
   }, [reviewData]);
 
@@ -189,8 +195,11 @@ export function ExpenseReviewModal({
                       handleFieldChange("category", value)
                     }
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
+                    <SelectTrigger className="bg-white">
+                      <SelectValue
+                        className="text-gray-700"
+                        placeholder="Select category"
+                      />
                     </SelectTrigger>
                     <SelectContent>
                       {EXPENSE_CATEGORIES.map((category) => (
@@ -287,7 +296,7 @@ export function ExpenseReviewModal({
                   id="notes"
                   value={editedData.notes || ""}
                   onChange={(e) => handleFieldChange("notes", e.target.value)}
-                  className="text-sm"
+                  className="text-sm bg-white text-gray-700"
                   placeholder="Add any additional notes..."
                   rows={3}
                 />
