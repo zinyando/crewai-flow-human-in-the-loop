@@ -11,24 +11,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "./ui/card";
-import { Loader2, Edit3, Save, X } from "lucide-react";
-import type { Expense, ExpenseItem } from "~/types/expense";
+import { Loader2, Edit3, Save, Check, X } from "lucide-react";
+import type { Expense, ExpenseItem, ExpenseReviewData } from "~/types/expense";
 import type { UpdateExpenseRequest } from "~/lib/api";
 
-interface EditExpenseModalProps {
+type ExpenseModalMode = "edit" | "review";
+
+interface BaseExpenseModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  expense: Expense | null;
-  onSave: (expenseId: string, data: UpdateExpenseRequest) => Promise<void>;
   loading?: boolean;
 }
+
+interface EditModeProps extends BaseExpenseModalProps {
+  mode: "edit";
+  expense: Expense | null;
+  onSave: (expenseId: string, data: UpdateExpenseRequest) => Promise<void>;
+}
+
+interface ReviewModeProps extends BaseExpenseModalProps {
+  mode: "review";
+  reviewData: ExpenseReviewData | null;
+  onConfirm: (data: ExpenseReviewData) => Promise<void>;
+}
+
+type ExpenseModalProps = EditModeProps | ReviewModeProps;
 
 const EXPENSE_CATEGORIES = [
   "Food & Dining",
@@ -41,43 +48,52 @@ const EXPENSE_CATEGORIES = [
   "Other",
 ];
 
-export function EditExpenseModal({
-  open,
-  onOpenChange,
-  expense,
-  onSave,
-  loading = false,
-}: EditExpenseModalProps) {
-  const [editedData, setEditedData] = useState<UpdateExpenseRequest | null>(
-    null
-  );
+export function ExpenseModal(props: ExpenseModalProps) {
+  const { open, onOpenChange, mode, loading = false } = props;
+  
+  const [editedData, setEditedData] = useState<UpdateExpenseRequest | ExpenseReviewData | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (expense) {
-      // Convert expense to UpdateExpenseRequest format
-      const convertedData: UpdateExpenseRequest = {
-        id: expense.id,
-        amount: expense.amount,
-        description: expense.description,
-        category: expense.category,
-        date: expense.date,
-        merchant: expense.merchant,
-        items: expense.items,
-        tax: expense.tax,
-        tip: expense.tip,
-        notes: expense.notes,
-        receipt_url: expense.image,
-      };
-      setEditedData(convertedData);
-    }
-  }, [expense]);
+  // Get the appropriate data based on mode
+  const sourceData = mode === "edit" ? (props as EditModeProps).expense : (props as ReviewModeProps).reviewData;
 
-  if (!expense || !editedData) {
+  useEffect(() => {
+    if (sourceData) {
+      if (mode === "edit") {
+        // Convert expense to UpdateExpenseRequest format
+        const expense = sourceData as Expense;
+        const convertedData: UpdateExpenseRequest = {
+          id: expense.id,
+          amount: expense.amount,
+          description: expense.description,
+          category: expense.category,
+          date: expense.date,
+          merchant: expense.merchant,
+          items: expense.items,
+          tax: expense.tax,
+          tip: expense.tip,
+          notes: expense.notes,
+          receipt_url: expense.image,
+        };
+        setEditedData(convertedData);
+      } else {
+        // Convert date from MM/DD/YYYY to YYYY-MM-DD format for HTML date input
+        const reviewData = sourceData as ExpenseReviewData;
+        const convertedData = { ...reviewData };
+        if (convertedData.date && convertedData.date.includes("/")) {
+          const [month, day, year] = convertedData.date.split("/");
+          convertedData.date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+        }
+        setEditedData(convertedData);
+      }
+    }
+  }, [sourceData, mode]);
+
+  if (!sourceData || !editedData) {
     return null;
   }
 
-  const handleFieldChange = (field: keyof UpdateExpenseRequest, value: any) => {
+  const handleFieldChange = (field: string, value: any) => {
     setEditedData((prev) => (prev ? { ...prev, [field]: value } : null));
   };
 
@@ -107,10 +123,19 @@ export function EditExpenseModal({
 
     try {
       setIsSubmitting(true);
-      await onSave(expense.id, editedData);
+      if (mode === "edit") {
+        const { onSave, expense } = props as EditModeProps;
+        await onSave(expense!.id, editedData as UpdateExpenseRequest);
+      } else {
+        const { onConfirm } = props as ReviewModeProps;
+        await onConfirm({
+          ...(editedData as ExpenseReviewData),
+          receipt_url: (editedData as ExpenseReviewData).receipt_url,
+        });
+      }
       onOpenChange(false);
     } catch (error) {
-      console.error("Error saving expense:", error);
+      console.error(`Error ${mode === "edit" ? "saving" : "confirming"} expense:`, error);
     } finally {
       setIsSubmitting(false);
     }
@@ -123,13 +148,34 @@ export function EditExpenseModal({
     }).format(amount);
   };
 
+  // Mode-specific configurations
+  const config = {
+    edit: {
+      title: "Edit Expense",
+      icon: Edit3,
+      submitIcon: Save,
+      submitText: "Save Changes",
+      submitLoadingText: "Saving...",
+    },
+    review: {
+      title: "Review & Edit Expense",
+      icon: Edit3,
+      submitIcon: Check,
+      submitText: "Confirm Expense",
+      submitLoadingText: "Confirming...",
+    },
+  }[mode];
+
+  const TitleIcon = config.icon;
+  const SubmitIcon = config.submitIcon;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px] max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Edit3 className="h-5 w-5" />
-            Edit Expense
+            <TitleIcon className="h-5 w-5" />
+            {config.title}
           </DialogTitle>
         </DialogHeader>
 
@@ -147,6 +193,7 @@ export function EditExpenseModal({
               />
             </div>
           )}
+
           {/* Basic Information */}
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -237,6 +284,7 @@ export function EditExpenseModal({
               />
             </div>
           </div>
+
           {/* Additional Details */}
           <div className="space-y-4">
             <h3 className="text-sm font-medium text-gray-700">
@@ -401,12 +449,12 @@ export function EditExpenseModal({
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Saving...
+                {config.submitLoadingText}
               </>
             ) : (
               <>
-                <Save className="h-4 w-4 mr-2" />
-                Save Changes
+                <SubmitIcon className="h-4 w-4 mr-2" />
+                {config.submitText}
               </>
             )}
           </Button>

@@ -3,7 +3,7 @@ import { Edit, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useExpenses } from '~/contexts/ExpenseContext';
 import { DeleteExpenseModal } from './DeleteExpenseModal';
-import { EditExpenseModal } from './EditExpenseModal';
+import { ExpenseModal } from './ExpenseModal';
 import type { Expense } from '~/types/expense';
 
 export function ExpenseTable() {
@@ -184,7 +184,8 @@ export function ExpenseTable() {
       />
 
       {/* Edit Expense Modal */}
-      <EditExpenseModal
+      <ExpenseModal
+        mode="edit"
         open={editModalOpen}
         onOpenChange={setEditModalOpen}
         expense={selectedExpense}

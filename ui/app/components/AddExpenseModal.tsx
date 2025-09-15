@@ -9,7 +9,7 @@ import {
 import { Button } from "./ui/button";
 import { Plus, Upload, X, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useExpenses } from "~/contexts/ExpenseContext";
-import { ExpenseReviewModal } from "./ExpenseReviewModal";
+import { ExpenseModal } from "./ExpenseModal";
 
 export function AddExpenseModal() {
   const { addExpenseFromImage, pendingReview, confirmExpense, clearPendingReview } = useExpenses();
@@ -227,7 +227,8 @@ export function AddExpenseModal() {
       </DialogContent>
     </Dialog>
     
-    <ExpenseReviewModal
+    <ExpenseModal
+      mode="review"
       open={reviewModalOpen}
       onOpenChange={handleReviewModalClose}
       reviewData={pendingReview}
