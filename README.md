@@ -1,127 +1,63 @@
-# Expense Management API
+# AI-Powered Expense Management
 
-A minimal FastAPI application with Supabase integration for expense management, featuring image upload capabilities and expense tracking.
+Full-stack expense management application with AI-powered receipt processing using CrewAI flows, FastAPI backend, React frontend, and Supabase integration.
 
 ## Features
 
-- **Image Upload**: Upload receipt images to Supabase storage
-- **Expense Creation**: Create new expenses with optional receipt attachments
-- **Resume Expense**: Resume expense creation process
-- **RESTful API**: Full CRUD operations for expenses
-- **Validation**: Input validation and error handling
-- **Environment Configuration**: Secure configuration using environment variables
+- **AI Receipt Processing**: Upload receipt images and automatically extract expense details using AI
+- **React Frontend**: Modern web interface for expense management
+- **Full CRUD Operations**: Create, read, update, and delete expenses
+- **Supabase Integration**: Cloud database and file storage
+- **CrewAI Flows**: AI workflow for intelligent receipt processing
 
 ## API Endpoints
 
-### Core Endpoints
-
-- `GET /` - Health check endpoint
-- `POST /upload-image` - Upload an image to Supabase storage
-- `POST /expenses` - Create a new expense (with optional receipt upload)
-- `POST /expenses/resume` - Resume expense creation process
-- `GET /expenses/{expense_id}` - Get expense by ID
+- `POST /upload` - Upload receipt image to Supabase storage
+- `POST /expenses` - Create expense from receipt image using AI processing
 - `GET /expenses` - List all expenses
-
-### API Documentation
-
-Once the server is running, visit:
-- **Swagger UI**: `http://localhost:8000/docs`
-- **ReDoc**: `http://localhost:8000/redoc`
+- `GET /expenses/{id}` - Get expense by ID
+- `POST /expenses/{id}` - Update/confirm expense
+- `PUT /expenses/{id}` - Edit expense
+- `DELETE /expenses/{id}` - Delete expense
 
 ## Setup
 
-### 1. Environment Configuration
+### Environment Configuration
 
-Copy the example environment file and configure your Supabase credentials:
-
-```bash
-cp .env.example .env
-```
-
-Edit `.env` with your Supabase configuration:
+Copy `.env.example` to `.env` and configure:
 
 ```env
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 SUPABASE_BUCKET=expense-receipts
+OPENAI_API_KEY=your_openai_api_key
 ```
 
-### 2. Install Dependencies
+### Install Dependencies
 
 ```bash
+# Backend
 pip install -e .
+
+# Frontend
+cd ui && npm install
 ```
 
-### 3. Run the Application
+### Run the Application
 
 ```bash
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+# Backend
+python main.py
+
+# Frontend (in separate terminal)
+cd ui && npm run dev
 ```
 
-Or using Python directly:
-
-```bash
-python3 main.py
-```
-
-The API will be available at `http://localhost:8000`
-
-## Usage Examples
-
-### Upload an Image
-
-```bash
-curl -X POST "http://localhost:8000/upload-image" \
-  -H "accept: application/json" \
-  -H "Content-Type: multipart/form-data" \
-  -F "file=@receipt.jpg"
-```
-
-### Create an Expense
-
-```bash
-curl -X POST "http://localhost:8000/expenses" \
-  -H "accept: application/json" \
-  -H "Content-Type: multipart/form-data" \
-  -F "amount=25.99" \
-  -F "description=Lunch at restaurant" \
-  -F "category=Food" \
-  -F "receipt=@receipt.jpg"
-```
-
-### Resume Expense Creation
-
-```bash
-curl -X POST "http://localhost:8000/expenses/resume" \
-  -H "accept: application/json" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "expense_id": "your-expense-id",
-    "additional_notes": "Updated with additional information"
-  }'
-```
+Visit `http://localhost:8000` for the full application.
 
 ## Supabase Setup
 
-1. Create a new Supabase project
-2. Create a storage bucket named `expense-receipts` (or update the bucket name in your `.env`)
-3. Set appropriate bucket policies for file uploads
-4. Copy your project URL and anon key to the `.env` file
-
-## Development
-
-The application includes:
-
-- **Input Validation**: File type and size validation for uploads
-- **Error Handling**: Comprehensive error handling with meaningful messages
-- **Type Safety**: Full Pydantic model validation
-- **Security**: Environment-based configuration
-- **Scalability**: Modular design for easy extension
-
-## Notes
-
-- The expense creation and resume endpoints are currently mocked implementations
-- Image upload to Supabase is fully functional
-- In-memory storage is used for expenses (replace with database in production)
-- Maximum file size for uploads is 10MB
-- Supported image formats: JPEG, PNG, GIF, WebP
+1. Create new Supabase project
+2. Create `expense-receipts` storage bucket
+3. Create `expenses` table with appropriate schema
+4. Set bucket policies for file uploads
