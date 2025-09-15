@@ -16,7 +16,7 @@ export interface ExpenseItem {
 }
 
 export interface ExpenseReviewData {
-  expense_id: string;
+  id: string;
   flow_id: string;
   amount: number;
   description: string;
@@ -30,6 +30,5 @@ export interface ExpenseReviewData {
   tip?: number;
   notes?: string;
 }
-
 
 export type ExpenseFormData = Omit<Expense, "id">;

@@ -1,7 +1,4 @@
-import type {
-  Expense,
-  ExpenseReviewData,
-} from "~/types/expense";
+import type { Expense, ExpenseReviewData } from "~/types/expense";
 
 const API_BASE_URL = "http://localhost:8000";
 
@@ -18,6 +15,7 @@ export interface CreateExpenseFromImageRequest {
 }
 
 export interface UpdateExpenseRequest {
+  id: string;
   amount: number;
   description: string;
   category: string;
@@ -46,7 +44,6 @@ export interface UploadResponse {
 
 export interface ExpenseResponse {
   id: string;
-  expense_id: string;
   flow_id: string;
   amount: number;
   description: string;
@@ -123,7 +120,6 @@ class ApiService {
     return this.handleResponse<ExpenseReviewData>(response);
   }
 
-
   async getExpenses(): Promise<ExpenseResponse[]> {
     const response = await fetch(`${API_BASE_URL}/expenses`);
     return this.handleResponse<ExpenseResponse[]>(response);
@@ -134,7 +130,10 @@ class ApiService {
     return this.handleResponse<ExpenseResponse>(response);
   }
 
-  async updateExpense(expenseId: string, data: UpdateExpenseRequest): Promise<ExpenseResponse> {
+  async updateExpense(
+    expenseId: string,
+    data: UpdateExpenseRequest
+  ): Promise<ExpenseResponse> {
     const response = await fetch(`${API_BASE_URL}/expenses/${expenseId}`, {
       method: "POST",
       headers: {
@@ -162,7 +161,7 @@ class ApiService {
   // Convert review data to expense format
   convertReviewToExpense(reviewData: ExpenseReviewData): Expense {
     return {
-      id: reviewData.expense_id,
+      id: reviewData.id,
       date: reviewData.date,
       merchant: reviewData.merchant || "Unknown",
       description: reviewData.description,

@@ -123,6 +123,7 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
 
       // Create update request from review data
       const updateRequest: UpdateExpenseRequest = {
+        id: reviewData.id,
         amount: reviewData.amount,
         description: reviewData.description,
         category: reviewData.category,
@@ -137,9 +138,12 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
       };
 
       // Update the expense via API
-      const apiExpense = await apiService.updateExpense(reviewData.expense_id, updateRequest);
+      const apiExpense = await apiService.updateExpense(
+        reviewData.id,
+        updateRequest
+      );
       const uiExpense = apiService.convertToExpense(apiExpense);
-      
+
       // Update local state
       setExpenses((prev) => [uiExpense, ...prev]);
       setPendingReview(null);

@@ -220,6 +220,8 @@ class ExpenseFlow(Flow[ExpenseState]):
             # Insert into Supabase expenses table
             response = supabase.table("expenses").insert(expense_data).execute()
 
+            self.state.expense_id = response.data[0]["id"]
+
             # Check if the insert was successful
             if hasattr(response, "error") and response.error:
                 print(f"Error saving expense: {response.error}")

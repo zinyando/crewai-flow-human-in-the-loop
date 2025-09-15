@@ -55,7 +55,6 @@ class ExpenseCreateFromImage(BaseModel):
 
 class ExpenseResponse(BaseModel):
     id: str
-    expense_id: str
     flow_id: str
     amount: float
     description: str
@@ -161,9 +160,8 @@ async def create_expense(request: ExpenseCreateFromImage):
 
         # Create response object with AI-extracted data
         expense = ExpenseResponse(
-            id=expense_flow.state.expense_id,  # Add id field
+            id=expense_flow.state.expense_id,
             flow_id=flow_id,
-            expense_id=expense_flow.state.expense_id,
             amount=processed_state.amount,
             description=f"{processed_state.merchant} (AI processed)",
             category=processed_state.category,
@@ -215,7 +213,6 @@ async def get_expenses():
             # Map database fields to ExpenseResponse fields with defaults for missing fields
             expense_response = ExpenseResponse(
                 id=expense_data.get("id", ""),
-                expense_id=expense_data.get("expense_id", expense_data.get("id", "")),
                 flow_id=expense_data.get("flow_id", ""),
                 amount=expense_data.get("amount", 0),
                 description=expense_data.get("description", ""),
@@ -269,7 +266,6 @@ async def get_expense(expense_id: str):
         # Map database fields to ExpenseResponse fields with defaults for missing fields
         expense_response = ExpenseResponse(
             id=expense_data.get("id", ""),
-            expense_id=expense_data.get("expense_id", expense_data.get("id", "")),
             flow_id=expense_data.get("flow_id", ""),
             amount=expense_data.get("amount", 0),
             description=expense_data.get("description", ""),
@@ -353,16 +349,13 @@ async def update_expense(expense_id: str, expense_data: UpdateExpenseRequest):
         )
 
         if not response.data:
-            raise HTTPException(
-                status_code=500, detail="Failed to update expense"
-            )
+            raise HTTPException(status_code=500, detail="Failed to update expense")
 
         updated_expense = response.data[0]
 
         # Map database fields to ExpenseResponse fields
         expense_response = ExpenseResponse(
             id=updated_expense.get("id", ""),
-            expense_id=updated_expense.get("expense_id", ""),
             flow_id=updated_expense.get("flow_id", ""),
             amount=updated_expense.get("amount", 0),
             description=updated_expense.get("description", ""),
