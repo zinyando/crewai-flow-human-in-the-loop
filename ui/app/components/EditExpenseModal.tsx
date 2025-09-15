@@ -41,7 +41,9 @@ export function EditExpenseModal({
   onSave,
   loading = false,
 }: EditExpenseModalProps) {
-  const [editedData, setEditedData] = useState<UpdateExpenseRequest | null>(null);
+  const [editedData, setEditedData] = useState<UpdateExpenseRequest | null>(
+    null
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -144,10 +146,7 @@ export function EditExpenseModal({
                   step="0.01"
                   value={editedData.amount}
                   onChange={(e) =>
-                    handleFieldChange(
-                      "amount",
-                      parseFloat(e.target.value) || 0
-                    )
+                    handleFieldChange("amount", parseFloat(e.target.value) || 0)
                   }
                   placeholder="0.00"
                 />
@@ -207,8 +206,10 @@ export function EditExpenseModal({
 
           {/* Additional Details */}
           <div className="space-y-4">
-            <h3 className="text-sm font-medium text-gray-700">Additional Details</h3>
-            
+            <h3 className="text-sm font-medium text-gray-700">
+              Additional Details
+            </h3>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="tax" className="font-medium">
@@ -261,7 +262,6 @@ export function EditExpenseModal({
               />
             </div>
           </div>
-
         </div>
 
         {/* Action Buttons - Fixed at bottom */}
@@ -269,6 +269,7 @@ export function EditExpenseModal({
           <Button
             type="button"
             variant="outline"
+            className="text-gray-700 cursor-pointer"
             onClick={() => onOpenChange(false)}
             disabled={isSubmitting}
           >
@@ -278,7 +279,7 @@ export function EditExpenseModal({
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-blue-600 hover:bg-blue-700 cursor-pointer"
           >
             {isSubmitting ? (
               <>

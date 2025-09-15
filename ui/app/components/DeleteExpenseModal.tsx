@@ -89,7 +89,7 @@ export function DeleteExpenseModal({
             <Button
               type="button"
               variant="outline"
-              className="bg-gray-200 hover:bg-gray-300 text-gray-700"
+              className="text-gray-700 cursor-pointer"
               onClick={() => onOpenChange(false)}
               disabled={loading}
             >
@@ -98,7 +98,7 @@ export function DeleteExpenseModal({
             <Button
               onClick={handleConfirm}
               disabled={loading}
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-red-600 hover:bg-red-700 text-white cursor-pointer"
             >
               {loading ? (
                 <>
