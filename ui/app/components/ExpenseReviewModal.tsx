@@ -205,7 +205,10 @@ export function ExpenseReviewModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" className="font-medium text-gray-700">
+              <Label
+                htmlFor="description"
+                className="font-medium text-gray-700"
+              >
                 Description
               </Label>
               <Input
@@ -367,6 +370,7 @@ export function ExpenseReviewModal({
             <Button
               type="button"
               variant="outline"
+              className="text-gray-700 hover:text-gray-900"
               onClick={() => onOpenChange(false)}
               disabled={isSubmitting}
             >
