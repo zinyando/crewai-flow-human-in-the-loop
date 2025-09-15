@@ -6,6 +6,10 @@ export interface Expense {
   category: string;
   amount: number;
   image?: string; // Base64 encoded image or URL
+  items?: ExpenseItem[];
+  tax?: number;
+  tip?: number;
+  notes?: string;
 }
 
 export interface ExpenseItem {

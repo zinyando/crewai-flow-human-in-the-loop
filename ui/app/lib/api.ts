@@ -177,6 +177,10 @@ class ApiService {
       category: apiExpense.category,
       amount: apiExpense.amount,
       image: apiExpense.receipt_url,
+      items: apiExpense.items,
+      tax: apiExpense.tax,
+      tip: apiExpense.tip,
+      notes: apiExpense.notes,
     };
   }
 
@@ -190,6 +194,10 @@ class ApiService {
       category: reviewData.category,
       amount: reviewData.amount,
       image: reviewData.receipt_url,
+      items: reviewData.items,
+      tax: reviewData.tax,
+      tip: reviewData.tip,
+      notes: reviewData.notes,
     };
   }
 }

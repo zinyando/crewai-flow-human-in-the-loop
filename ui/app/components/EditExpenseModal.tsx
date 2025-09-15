@@ -11,8 +11,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
 import { Loader2, Edit3, Save, X } from "lucide-react";
-import type { Expense } from "~/types/expense";
+import type { Expense, ExpenseItem } from "~/types/expense";
 import type { UpdateExpenseRequest } from "~/lib/api";
 
 interface EditExpenseModalProps {
@@ -56,10 +63,10 @@ export function EditExpenseModal({
         category: expense.category,
         date: expense.date,
         merchant: expense.merchant,
-        items: undefined, // We'll keep this simple for now
-        tax: undefined,
-        tip: undefined,
-        notes: undefined,
+        items: expense.items,
+        tax: expense.tax,
+        tip: expense.tip,
+        notes: expense.notes,
         receipt_url: expense.image,
       };
       setEditedData(convertedData);
@@ -72,6 +79,27 @@ export function EditExpenseModal({
 
   const handleFieldChange = (field: keyof UpdateExpenseRequest, value: any) => {
     setEditedData((prev) => (prev ? { ...prev, [field]: value } : null));
+  };
+
+  const handleItemChange = (
+    index: number,
+    field: keyof ExpenseItem,
+    value: any
+  ) => {
+    if (!editedData?.items) return;
+
+    const updatedItems = [...editedData.items];
+    updatedItems[index] = { ...updatedItems[index], [field]: value };
+
+    // Recalculate total if quantity or unit_price changed
+    if (field === "quantity" || field === "unit_price") {
+      const item = updatedItems[index];
+      if (item.quantity && item.unit_price) {
+        item.total = item.quantity * item.unit_price;
+      }
+    }
+
+    setEditedData((prev) => (prev ? { ...prev, items: updatedItems } : null));
   };
 
   const handleSubmit = async () => {
@@ -119,7 +147,6 @@ export function EditExpenseModal({
               />
             </div>
           )}
-
           {/* Basic Information */}
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -210,7 +237,6 @@ export function EditExpenseModal({
               />
             </div>
           </div>
-
           {/* Additional Details */}
           <div className="space-y-4">
             <h3 className="text-sm font-medium text-gray-700">
@@ -272,6 +298,98 @@ export function EditExpenseModal({
               />
             </div>
           </div>
+          Line items: {editedData.items?.length || 0}
+          {/* Line Items */}
+          {editedData.items && editedData.items.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm">Line Items</CardTitle>
+                <CardDescription>
+                  Individual items from the receipt
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {editedData.items.map((item, index) => (
+                    <div
+                      key={index}
+                      className="grid grid-cols-4 gap-2 p-3 border rounded-lg bg-gray-50"
+                    >
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-gray-700">
+                          Description
+                        </Label>
+                        <Input
+                          value={item.description}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              "description",
+                              e.target.value
+                            )
+                          }
+                          className="text-sm text-gray-700"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-gray-700">
+                          Quantity
+                        </Label>
+                        <Input
+                          type="number"
+                          value={item.quantity || ""}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              "quantity",
+                              parseInt(e.target.value) || undefined
+                            )
+                          }
+                          className="text-sm text-gray-700"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-gray-700">
+                          Unit Price
+                        </Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={item.unit_price || ""}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              "unit_price",
+                              parseFloat(e.target.value) || undefined
+                            )
+                          }
+                          className="text-sm text-gray-700"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs font-medium text-gray-700">
+                          Total
+                        </Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={item.total}
+                          onChange={(e) =>
+                            handleItemChange(
+                              index,
+                              "total",
+                              parseFloat(e.target.value) || 0
+                            )
+                          }
+                          className="text-sm text-gray-700"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Action Buttons - Fixed at bottom */}
