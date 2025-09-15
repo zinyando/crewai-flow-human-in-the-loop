@@ -366,7 +366,8 @@ async def edit_expense(id: str, expense_data: UpdateExpenseRequest):
 @app.post("/expenses/{id}", response_model=ExpenseResponse)
 async def update_expense(id: str, expense_data: UpdateExpenseRequest):
     """
-    Update expense by ID in Supabase database
+    Update or create expense by ID in Supabase database
+    Handles both updating existing expenses and confirming new expenses from AI processing
     """
     if not supabase:
         raise HTTPException(
@@ -375,18 +376,14 @@ async def update_expense(id: str, expense_data: UpdateExpenseRequest):
         )
 
     try:
-        # First check if expense exists
+        # Check if expense exists in database
         existing_response = (
             supabase.table("expenses").select("*").eq("id", id).execute()
         )
 
-        if not existing_response.data:
-            raise HTTPException(
-                status_code=404, detail=f"Expense with ID {id} not found"
-            )
-
-        # Prepare update data
-        update_data = {
+        # Prepare data for insert/update
+        expense_data_dict = {
+            "id": id,  # Include the ID for insert
             "amount": expense_data.amount,
             "description": expense_data.description,
             "category": expense_data.category,
@@ -399,13 +396,18 @@ async def update_expense(id: str, expense_data: UpdateExpenseRequest):
             "receipt_url": expense_data.receipt_url,
         }
 
-        # Update the expense in Supabase
-        response = supabase.table("expenses").update(update_data).eq("id", id).execute()
-
-        if not response.data:
-            raise HTTPException(status_code=500, detail="Failed to update expense")
-
-        updated_expense = response.data[0]
+        if existing_response.data:
+            # Expense exists - update it
+            response = supabase.table("expenses").update(expense_data_dict).eq("id", id).execute()
+            if not response.data:
+                raise HTTPException(status_code=500, detail="Failed to update expense")
+            updated_expense = response.data[0]
+        else:
+            # Expense doesn't exist - insert it (this handles the "confirm expense" flow)
+            response = supabase.table("expenses").insert(expense_data_dict).execute()
+            if not response.data:
+                raise HTTPException(status_code=500, detail="Failed to create expense")
+            updated_expense = response.data[0]
 
         # Map database fields to ExpenseResponse fields
         expense_response = ExpenseResponse(
