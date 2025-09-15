@@ -1,11 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { useExpenses } from '~/contexts/ExpenseContext';
+import { DeleteExpenseModal } from './DeleteExpenseModal';
+import { EditExpenseModal } from './EditExpenseModal';
 import type { Expense } from '~/types/expense';
 
 export function ExpenseTable() {
-  const { expenses, loading, error, deleteExpense } = useExpenses();
+  const { expenses, loading, error, deleteExpense, editExpense } = useExpenses();
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
@@ -20,6 +27,38 @@ export function ExpenseTable() {
       month: '2-digit',
       day: '2-digit'
     });
+  };
+
+  const handleEditClick = (expense: Expense) => {
+    setSelectedExpense(expense);
+    setEditModalOpen(true);
+  };
+
+  const handleDeleteClick = (expense: Expense) => {
+    setSelectedExpense(expense);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async (expenseId: string) => {
+    try {
+      setIsDeleting(true);
+      await deleteExpense(expenseId);
+    } catch (error) {
+      console.error('Failed to delete expense:', error);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleEditSave = async (expenseId: string, data: any) => {
+    try {
+      setIsEditing(true);
+      await editExpense(expenseId, data);
+    } catch (error) {
+      console.error('Failed to edit expense:', error);
+    } finally {
+      setIsEditing(false);
+    }
   };
 
   if (loading) {
@@ -115,6 +154,7 @@ export function ExpenseTable() {
                       variant="ghost"
                       size="sm"
                       className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                      onClick={() => handleEditClick(expense)}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -122,7 +162,7 @@ export function ExpenseTable() {
                       variant="ghost"
                       size="sm"
                       className="text-red-600 hover:text-red-800 hover:bg-red-50"
-                      onClick={() => deleteExpense(expense.id)}
+                      onClick={() => handleDeleteClick(expense)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -133,6 +173,24 @@ export function ExpenseTable() {
           </tbody>
         </table>
       </div>
+
+      {/* Delete Confirmation Modal */}
+      <DeleteExpenseModal
+        open={deleteModalOpen}
+        onOpenChange={setDeleteModalOpen}
+        expense={selectedExpense}
+        onConfirm={handleDeleteConfirm}
+        loading={isDeleting}
+      />
+
+      {/* Edit Expense Modal */}
+      <EditExpenseModal
+        open={editModalOpen}
+        onOpenChange={setEditModalOpen}
+        expense={selectedExpense}
+        onSave={handleEditSave}
+        loading={isEditing}
+      />
     </div>
   );
 }

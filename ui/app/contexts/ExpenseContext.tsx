@@ -23,7 +23,8 @@ interface ExpenseContextType {
   ) => Promise<ExpenseReviewData>;
   confirmExpense: (reviewData: ExpenseReviewData) => Promise<void>;
   clearPendingReview: () => void;
-  deleteExpense: (id: string) => void;
+  deleteExpense: (id: string) => Promise<void>;
+  editExpense: (id: string, data: UpdateExpenseRequest) => Promise<void>;
   refreshExpenses: () => Promise<void>;
 }
 
@@ -159,9 +160,43 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
     setPendingReview(null);
   };
 
-  const deleteExpense = (id: string) => {
-    // Note: Backend doesn't have delete endpoint yet, so we'll just remove from UI
-    setExpenses((prev) => prev.filter((expense) => expense.id !== id));
+  const deleteExpense = async (id: string) => {
+    try {
+      setError(null);
+      
+      // Call API to delete expense
+      await apiService.deleteExpense(id);
+      
+      // Remove from local state
+      setExpenses((prev) => prev.filter((expense) => expense.id !== id));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to delete expense"
+      );
+      console.error("Failed to delete expense:", err);
+      throw err;
+    }
+  };
+
+  const editExpense = async (id: string, data: UpdateExpenseRequest) => {
+    try {
+      setError(null);
+      
+      // Call API to edit expense
+      const apiExpense = await apiService.editExpense(id, data);
+      const uiExpense = apiService.convertToExpense(apiExpense);
+      
+      // Update local state
+      setExpenses((prev) => 
+        prev.map((expense) => expense.id === id ? uiExpense : expense)
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to edit expense"
+      );
+      console.error("Failed to edit expense:", err);
+      throw err;
+    }
   };
 
   return (
@@ -176,6 +211,7 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
         confirmExpense,
         clearPendingReview,
         deleteExpense,
+        editExpense,
         refreshExpenses,
       }}
     >

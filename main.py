@@ -295,6 +295,74 @@ class UpdateExpenseRequest(BaseModel):
     receipt_url: Optional[str] = None
 
 
+@app.put("/expenses/{id}", response_model=ExpenseResponse)
+async def edit_expense(id: str, expense_data: UpdateExpenseRequest):
+    """
+    Edit expense by ID in Supabase database (PUT method for full update)
+    """
+    if not supabase:
+        raise HTTPException(
+            status_code=500,
+            detail="Supabase client not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.",
+        )
+
+    try:
+        # First check if expense exists
+        existing_response = (
+            supabase.table("expenses").select("*").eq("id", id).execute()
+        )
+
+        if not existing_response.data:
+            raise HTTPException(
+                status_code=404, detail=f"Expense with ID {id} not found"
+            )
+
+        # Prepare update data
+        update_data = {
+            "amount": expense_data.amount,
+            "description": expense_data.description,
+            "category": expense_data.category,
+            "date": expense_data.date,
+            "merchant": expense_data.merchant,
+            "items": expense_data.items,
+            "tax": expense_data.tax,
+            "tip": expense_data.tip,
+            "notes": expense_data.notes,
+            "receipt_url": expense_data.receipt_url,
+        }
+
+        # Update the expense in Supabase
+        response = supabase.table("expenses").update(update_data).eq("id", id).execute()
+
+        if not response.data:
+            raise HTTPException(status_code=500, detail="Failed to update expense")
+
+        updated_expense = response.data[0]
+
+        # Map database fields to ExpenseResponse fields
+        expense_response = ExpenseResponse(
+            id=updated_expense.get("id", ""),
+            flow_id=updated_expense.get("flow_id", ""),
+            amount=updated_expense.get("amount", 0),
+            description=updated_expense.get("description", ""),
+            category=updated_expense.get("category") or "Other",
+            date=updated_expense.get("date", ""),
+            receipt_url=updated_expense.get("receipt_url"),
+            merchant=updated_expense.get("merchant"),
+            items=updated_expense.get("items"),
+            tax=updated_expense.get("tax"),
+            tip=updated_expense.get("tip"),
+            notes=updated_expense.get("notes"),
+        )
+
+        return expense_response
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating expense: {str(e)}")
+
+
 @app.post("/expenses/{id}", response_model=ExpenseResponse)
 async def update_expense(id: str, expense_data: UpdateExpenseRequest):
     """
@@ -361,6 +429,42 @@ async def update_expense(id: str, expense_data: UpdateExpenseRequest):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error updating expense: {str(e)}")
+
+
+@app.delete("/expenses/{id}")
+async def delete_expense(id: str):
+    """
+    Delete expense by ID from Supabase database
+    """
+    if not supabase:
+        raise HTTPException(
+            status_code=500,
+            detail="Supabase client not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.",
+        )
+
+    try:
+        # First check if expense exists
+        existing_response = (
+            supabase.table("expenses").select("*").eq("id", id).execute()
+        )
+
+        if not existing_response.data:
+            raise HTTPException(
+                status_code=404, detail=f"Expense with ID {id} not found"
+            )
+
+        # Delete the expense from Supabase
+        response = supabase.table("expenses").delete().eq("id", id).execute()
+
+        if not response.data:
+            raise HTTPException(status_code=500, detail="Failed to delete expense")
+
+        return {"message": "Expense deleted successfully", "id": id}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting expense: {str(e)}")
 
 
 # Catch-all route for React app - MUST be last to avoid intercepting API routes

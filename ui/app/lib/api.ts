@@ -144,6 +144,29 @@ class ApiService {
     return this.handleResponse<ExpenseResponse>(response);
   }
 
+  async editExpense(
+    expenseId: string,
+    data: UpdateExpenseRequest
+  ): Promise<ExpenseResponse> {
+    const response = await fetch(`${API_BASE_URL}/expenses/${expenseId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
+    return this.handleResponse<ExpenseResponse>(response);
+  }
+
+  async deleteExpense(expenseId: string): Promise<{ message: string; id: string }> {
+    const response = await fetch(`${API_BASE_URL}/expenses/${expenseId}`, {
+      method: "DELETE",
+    });
+
+    return this.handleResponse<{ message: string; id: string }>(response);
+  }
+
   // Convert API response to UI format
   convertToExpense(apiExpense: ExpenseResponse): Expense {
     return {
