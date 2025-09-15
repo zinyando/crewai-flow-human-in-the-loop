@@ -3,7 +3,6 @@ import type {
   Expense,
   ExpenseFormData,
   ExpenseReviewData,
-  ExpenseResumeRequest,
 } from "~/types/expense";
 import {
   apiService,
@@ -121,23 +120,8 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null);
 
-      const resumeRequest: ExpenseResumeRequest = {
-        expense_id: reviewData.expense_id,
-        flow_id: reviewData.flow_id,
-        amount: reviewData.amount,
-        description: reviewData.description,
-        category: reviewData.category,
-        date: reviewData.date,
-        merchant: reviewData.merchant,
-        items: reviewData.items,
-        tax: reviewData.tax,
-        tip: reviewData.tip,
-        notes: reviewData.notes,
-        receipt_url: reviewData.receipt_url,
-      };
-
-      const apiExpense = await apiService.resumeExpense(resumeRequest);
-      const uiExpense = apiService.convertToExpense(apiExpense);
+      // Convert the review data directly to a UI expense since it's already been processed
+      const uiExpense = apiService.convertReviewToExpense(reviewData);
       setExpenses((prev) => [uiExpense, ...prev]);
       setPendingReview(null);
     } catch (err) {

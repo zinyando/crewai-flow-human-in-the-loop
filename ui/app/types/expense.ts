@@ -31,19 +31,5 @@ export interface ExpenseReviewData {
   notes?: string;
 }
 
-export interface ExpenseResumeRequest {
-  expense_id: string;
-  flow_id: string;
-  amount: number;
-  description: string;
-  category: string;
-  date: string;
-  receipt_url?: string;
-  merchant?: string;
-  items?: ExpenseItem[];
-  tax?: number;
-  tip?: number;
-  notes?: string;
-}
 
 export type ExpenseFormData = Omit<Expense, "id">;

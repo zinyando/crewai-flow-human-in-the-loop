@@ -54,7 +54,7 @@ class ExpenseCreateFromImage(BaseModel):
 
 
 class ExpenseResponse(BaseModel):
-    id: str  # Changed from expense_id to match frontend expectation
+    id: str
     expense_id: str
     flow_id: str
     amount: float
@@ -68,21 +68,6 @@ class ExpenseResponse(BaseModel):
     tax: Optional[float] = None
     tip: Optional[float] = None
     notes: Optional[str] = None
-
-
-class ResumeExpenseRequest(BaseModel):
-    expense_id: str
-    flow_id: str
-    amount: float
-    description: str
-    category: str
-    date: str
-    merchant: Optional[str] = None
-    items: Optional[list] = None
-    tax: Optional[float] = None
-    tip: Optional[float] = None
-    notes: Optional[str] = None
-    receipt_url: Optional[str] = None
 
 
 # Get the directory containing the built React app
