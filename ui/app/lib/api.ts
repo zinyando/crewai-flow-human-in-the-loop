@@ -46,7 +46,6 @@ export interface ExpenseResponse {
   tax?: number;
   tip?: number;
   notes?: string;
-  reviewed: boolean;
 }
 
 class ApiService {

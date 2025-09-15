@@ -98,7 +98,6 @@ export function ExpenseReviewModal({
       setIsSubmitting(true);
       await onConfirm({
         ...editedData,
-        reviewed: true,
         receipt_url: editedData.receipt_url,
       });
     } catch (error) {

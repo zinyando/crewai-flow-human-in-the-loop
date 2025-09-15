@@ -29,7 +29,6 @@ export interface ExpenseReviewData {
   tax?: number;
   tip?: number;
   notes?: string;
-  reviewed: boolean;
 }
 
 export interface ExpenseResumeRequest {
@@ -45,7 +44,6 @@ export interface ExpenseResumeRequest {
   tax?: number;
   tip?: number;
   notes?: string;
-  reviewed: boolean;
 }
 
 export type ExpenseFormData = Omit<Expense, "id">;

@@ -55,7 +55,6 @@ class ExpenseState(BaseModel):
     tip: Optional[float] = Field(None, description="Tip amount")
     notes: Optional[str] = Field(None, description="Additional notes")
     expense_id: str = Field(default="", description="Unique expense ID")
-    reviewed: bool = Field(default=False, description="Expense has been reviewed")
 
 
 def fetch_categories_from_api():
@@ -185,19 +184,8 @@ class ExpenseFlow(Flow[ExpenseState]):
         print(f"Categorized as: {best_match['name']} (ID: {best_match['id']})")
 
     @listen(categorize_expense)
-    def review_expense(self):
-        print("Reviewing expense")
-        if self.state.reviewed:
-            return
-
-        self.state.reviewed = False
-
-    @listen(review_expense)
     def save_expense(self):
         print("Saving expense to database...")
-
-        if not self.state.reviewed:
-            return
 
         try:
             # Convert ExpenseState to dictionary for database insertion

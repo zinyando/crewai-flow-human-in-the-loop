@@ -68,7 +68,6 @@ class ExpenseResponse(BaseModel):
     tax: Optional[float] = None
     tip: Optional[float] = None
     notes: Optional[str] = None
-    reviewed: bool = False
 
 
 class ResumeExpenseRequest(BaseModel):
@@ -83,7 +82,6 @@ class ResumeExpenseRequest(BaseModel):
     tax: Optional[float] = None
     tip: Optional[float] = None
     notes: Optional[str] = None
-    reviewed: bool = True
     receipt_url: Optional[str] = None
 
 
@@ -204,92 +202,12 @@ async def create_expense(request: ExpenseCreateFromImage):
             tax=processed_state.tax,
             tip=processed_state.tip,
             notes=processed_state.notes,
-            reviewed=processed_state.reviewed,
         )
 
         return expense
 
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error creating expense: {str(e)}")
-
-
-@app.post("/expenses/resume", response_model=ExpenseResponse)
-async def resume_expense_creation(request: ResumeExpenseRequest):
-    """
-    Resume expense creation process with reviewed data
-    """
-    try:
-        # Create final expense with reviewed data
-        expense_data = {
-            "id": "",
-            "expense_id": request.expense_id,
-            "flow_id": request.flow_id,
-            "amount": request.amount,
-            "description": request.description,
-            "category": request.category,
-            "date": request.date,
-            "receipt_url": request.receipt_url,
-            "status": "completed",
-            "merchant": request.merchant,
-            "items": request.items,
-            "tax": request.tax,
-            "tip": request.tip,
-            "notes": request.notes,
-            "reviewed": request.reviewed,
-            "receipt_url": request.receipt_url,
-        }
-
-        # Initialize the AI flow with the image URL
-        expense_flow = ExpenseFlow()
-
-        # Run the AI flow to process the image
-        result = await asyncio.create_task(
-            asyncio.to_thread(expense_flow.kickoff, inputs=expense_data)
-        )
-
-        # Get the processed state
-        processed_state = expense_flow.state
-        flow_id = expense_flow.state.id
-
-        # Create response object with AI-extracted data
-        expense = ExpenseResponse(
-            id=expense_flow.state.expense_id,  # Add id field
-            flow_id=flow_id,
-            expense_id=expense_flow.state.expense_id,
-            amount=processed_state.amount,
-            description=processed_state.merchant,
-            category=processed_state.category,
-            date=processed_state.date,
-            receipt_url=request.receipt_url,
-            status="ai_processed",
-            merchant=processed_state.merchant,
-            items=(
-                [
-                    {
-                        "description": item.description,
-                        "quantity": item.quantity,
-                        "unit_price": item.unit_price,
-                        "total": item.total,
-                    }
-                    for item in processed_state.items
-                ]
-                if processed_state.items
-                else None
-            ),
-            tax=processed_state.tax,
-            tip=processed_state.tip,
-            notes=processed_state.notes,
-            reviewed=processed_state.reviewed,
-        )
-
-        return expense
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(
-            status_code=500, detail=f"Error resuming expense creation: {str(e)}"
-        )
 
 
 @app.get("/expenses", response_model=list[ExpenseResponse])
@@ -325,7 +243,6 @@ async def get_expenses():
                 tax=expense_data.get("tax"),
                 tip=expense_data.get("tip"),
                 notes=expense_data.get("notes"),
-                reviewed=expense_data.get("reviewed", True),
             )
             expenses.append(expense_response)
 
@@ -380,7 +297,6 @@ async def get_expense(expense_id: str):
             tax=expense_data.get("tax"),
             tip=expense_data.get("tip"),
             notes=expense_data.get("notes"),
-            reviewed=expense_data.get("reviewed", True),
         )
 
         return expense_response

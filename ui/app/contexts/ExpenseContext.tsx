@@ -133,7 +133,6 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
         tax: reviewData.tax,
         tip: reviewData.tip,
         notes: reviewData.notes,
-        reviewed: true,
         receipt_url: reviewData.receipt_url,
       };
 
