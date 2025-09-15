@@ -291,104 +291,93 @@ export function EditExpenseModal({
               <Textarea
                 id="notes"
                 value={editedData.notes || ""}
-                className="text-gray-700"
+                className="bg-white text-gray-700"
                 onChange={(e) => handleFieldChange("notes", e.target.value)}
                 placeholder="Add any additional notes..."
                 rows={3}
               />
             </div>
           </div>
-          Line items: {editedData.items?.length || 0}
+
           {/* Line Items */}
           {editedData.items && editedData.items.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-sm">Line Items</CardTitle>
-                <CardDescription>
-                  Individual items from the receipt
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-3">
-                  {editedData.items.map((item, index) => (
-                    <div
-                      key={index}
-                      className="grid grid-cols-4 gap-2 p-3 border rounded-lg bg-gray-50"
-                    >
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-gray-700">
-                          Description
-                        </Label>
-                        <Input
-                          value={item.description}
-                          onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "description",
-                              e.target.value
-                            )
-                          }
-                          className="text-sm text-gray-700"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-gray-700">
-                          Quantity
-                        </Label>
-                        <Input
-                          type="number"
-                          value={item.quantity || ""}
-                          onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "quantity",
-                              parseInt(e.target.value) || undefined
-                            )
-                          }
-                          className="text-sm text-gray-700"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-gray-700">
-                          Unit Price
-                        </Label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={item.unit_price || ""}
-                          onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "unit_price",
-                              parseFloat(e.target.value) || undefined
-                            )
-                          }
-                          className="text-sm text-gray-700"
-                        />
-                      </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs font-medium text-gray-700">
-                          Total
-                        </Label>
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={item.total}
-                          onChange={(e) =>
-                            handleItemChange(
-                              index,
-                              "total",
-                              parseFloat(e.target.value) || 0
-                            )
-                          }
-                          className="text-sm text-gray-700"
-                        />
-                      </div>
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-gray-700">Line Items</h3>
+              <div className="space-y-3">
+                {editedData.items.map((item, index) => (
+                  <div
+                    key={index}
+                    className="grid grid-cols-4 gap-2 p-3 border rounded-lg bg-gray-50"
+                  >
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium text-gray-700">
+                        Description
+                      </Label>
+                      <Input
+                        value={item.description}
+                        onChange={(e) =>
+                          handleItemChange(index, "description", e.target.value)
+                        }
+                        className="text-sm text-gray-700"
+                      />
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium text-gray-700">
+                        Quantity
+                      </Label>
+                      <Input
+                        type="number"
+                        value={item.quantity || ""}
+                        onChange={(e) =>
+                          handleItemChange(
+                            index,
+                            "quantity",
+                            parseInt(e.target.value) || undefined
+                          )
+                        }
+                        className="text-sm text-gray-700"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium text-gray-700">
+                        Unit Price
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={item.unit_price || ""}
+                        onChange={(e) =>
+                          handleItemChange(
+                            index,
+                            "unit_price",
+                            parseFloat(e.target.value) || undefined
+                          )
+                        }
+                        className="text-sm text-gray-700"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-medium text-gray-700">
+                        Total
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={item.total}
+                        onChange={(e) =>
+                          handleItemChange(
+                            index,
+                            "total",
+                            parseFloat(e.target.value) || 0
+                          )
+                        }
+                        className="text-sm text-gray-700"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
 
