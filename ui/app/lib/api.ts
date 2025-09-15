@@ -17,6 +17,25 @@ export interface CreateExpenseFromImageRequest {
   receipt_url: string;
 }
 
+export interface UpdateExpenseRequest {
+  amount: number;
+  description: string;
+  category: string;
+  date: string;
+  merchant?: string;
+  items?: Array<{
+    description: string;
+    quantity?: number;
+    unit_price?: number;
+    total: number;
+  }>;
+  tax?: number;
+  tip?: number;
+  notes?: string;
+  receipt_url?: string;
+  status?: string;
+}
+
 export interface UploadResponse {
   message: string;
   filename: string;
@@ -112,6 +131,18 @@ class ApiService {
 
   async getExpense(id: string): Promise<ExpenseResponse> {
     const response = await fetch(`${API_BASE_URL}/expenses/${id}`);
+    return this.handleResponse<ExpenseResponse>(response);
+  }
+
+  async updateExpense(expenseId: string, data: UpdateExpenseRequest): Promise<ExpenseResponse> {
+    const response = await fetch(`${API_BASE_URL}/expenses/${expenseId}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    });
+
     return this.handleResponse<ExpenseResponse>(response);
   }
 

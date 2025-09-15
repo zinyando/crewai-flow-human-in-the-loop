@@ -8,6 +8,7 @@ import {
   apiService,
   type CreateExpenseRequest,
   type CreateExpenseFromImageRequest,
+  type UpdateExpenseRequest,
 } from "~/lib/api";
 
 interface ExpenseContextType {
@@ -120,8 +121,26 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
     try {
       setError(null);
 
-      // Convert the review data directly to a UI expense since it's already been processed
-      const uiExpense = apiService.convertReviewToExpense(reviewData);
+      // Create update request from review data
+      const updateRequest: UpdateExpenseRequest = {
+        amount: reviewData.amount,
+        description: reviewData.description,
+        category: reviewData.category,
+        date: reviewData.date,
+        merchant: reviewData.merchant,
+        items: reviewData.items,
+        tax: reviewData.tax,
+        tip: reviewData.tip,
+        notes: reviewData.notes,
+        receipt_url: reviewData.receipt_url,
+        status: "completed",
+      };
+
+      // Update the expense via API
+      const apiExpense = await apiService.updateExpense(reviewData.expense_id, updateRequest);
+      const uiExpense = apiService.convertToExpense(apiExpense);
+      
+      // Update local state
       setExpenses((prev) => [uiExpense, ...prev]);
       setPendingReview(null);
     } catch (err) {

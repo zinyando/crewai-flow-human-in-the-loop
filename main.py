@@ -290,6 +290,101 @@ async def get_expense(expense_id: str):
         raise HTTPException(status_code=500, detail=f"Error fetching expense: {str(e)}")
 
 
+class UpdateExpenseRequest(BaseModel):
+    amount: float
+    description: str
+    category: str
+    date: str
+    merchant: Optional[str] = None
+    items: Optional[list] = None
+    tax: Optional[float] = None
+    tip: Optional[float] = None
+    notes: Optional[str] = None
+    receipt_url: Optional[str] = None
+    status: Optional[str] = "completed"
+
+
+@app.post("/expenses/{expense_id}", response_model=ExpenseResponse)
+async def update_expense(expense_id: str, expense_data: UpdateExpenseRequest):
+    """
+    Update expense by ID in Supabase database
+    """
+    if not supabase:
+        raise HTTPException(
+            status_code=500,
+            detail="Supabase client not configured. Please set SUPABASE_URL and SUPABASE_ANON_KEY environment variables.",
+        )
+
+    try:
+        # First check if expense exists
+        existing_response = (
+            supabase.table("expenses")
+            .select("*")
+            .eq("expense_id", expense_id)
+            .execute()
+        )
+
+        if not existing_response.data:
+            raise HTTPException(
+                status_code=404, detail=f"Expense with ID {expense_id} not found"
+            )
+
+        # Prepare update data
+        update_data = {
+            "amount": expense_data.amount,
+            "description": expense_data.description,
+            "category": expense_data.category,
+            "date": expense_data.date,
+            "merchant": expense_data.merchant,
+            "items": expense_data.items,
+            "tax": expense_data.tax,
+            "tip": expense_data.tip,
+            "notes": expense_data.notes,
+            "receipt_url": expense_data.receipt_url,
+            "status": expense_data.status,
+        }
+
+        # Update the expense in Supabase
+        response = (
+            supabase.table("expenses")
+            .update(update_data)
+            .eq("expense_id", expense_id)
+            .execute()
+        )
+
+        if not response.data:
+            raise HTTPException(
+                status_code=500, detail="Failed to update expense"
+            )
+
+        updated_expense = response.data[0]
+
+        # Map database fields to ExpenseResponse fields
+        expense_response = ExpenseResponse(
+            id=updated_expense.get("id", ""),
+            expense_id=updated_expense.get("expense_id", ""),
+            flow_id=updated_expense.get("flow_id", ""),
+            amount=updated_expense.get("amount", 0),
+            description=updated_expense.get("description", ""),
+            category=updated_expense.get("category") or "Other",
+            date=updated_expense.get("date", ""),
+            receipt_url=updated_expense.get("receipt_url"),
+            status=updated_expense.get("status", "completed"),
+            merchant=updated_expense.get("merchant"),
+            items=updated_expense.get("items"),
+            tax=updated_expense.get("tax"),
+            tip=updated_expense.get("tip"),
+            notes=updated_expense.get("notes"),
+        )
+
+        return expense_response
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating expense: {str(e)}")
+
+
 # Catch-all route for React app - MUST be last to avoid intercepting API routes
 @app.get("/{full_path:path}")
 async def serve_react_app(full_path: str):
