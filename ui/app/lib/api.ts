@@ -134,7 +134,7 @@ class ApiService {
     data: UpdateExpenseRequest
   ): Promise<ExpenseResponse> {
     const response = await fetch(`${API_BASE_URL}/expenses/${expenseId}`, {
-      method: "POST",
+      method: "PUT",
       headers: {
         "Content-Type": "application/json",
       },
@@ -159,7 +159,9 @@ class ApiService {
     return this.handleResponse<ExpenseResponse>(response);
   }
 
-  async deleteExpense(expenseId: string): Promise<{ message: string; id: string }> {
+  async deleteExpense(
+    expenseId: string
+  ): Promise<{ message: string; id: string }> {
     const response = await fetch(`${API_BASE_URL}/expenses/${expenseId}`, {
       method: "DELETE",
     });
