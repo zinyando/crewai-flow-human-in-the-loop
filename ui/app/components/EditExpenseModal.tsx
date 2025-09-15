@@ -124,12 +124,13 @@ export function EditExpenseModal({
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="merchant" className="font-medium">
+                <Label htmlFor="merchant" className="font-medium text-gray-700">
                   Merchant
                 </Label>
                 <Input
                   id="merchant"
                   value={editedData.merchant || ""}
+                  className="text-gray-700"
                   onChange={(e) =>
                     handleFieldChange("merchant", e.target.value)
                   }
@@ -137,7 +138,7 @@ export function EditExpenseModal({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="amount" className="font-medium">
+                <Label htmlFor="amount" className="font-medium text-gray-700">
                   Amount
                 </Label>
                 <Input
@@ -145,6 +146,7 @@ export function EditExpenseModal({
                   type="number"
                   step="0.01"
                   value={editedData.amount}
+                  className="text-gray-700"
                   onChange={(e) =>
                     handleFieldChange("amount", parseFloat(e.target.value) || 0)
                   }
@@ -155,7 +157,7 @@ export function EditExpenseModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="category" className="font-medium">
+                <Label htmlFor="category" className="font-medium text-gray-700">
                   Category
                 </Label>
                 <Select
@@ -177,12 +179,13 @@ export function EditExpenseModal({
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="date" className="font-medium">
+                <Label htmlFor="date" className="font-medium text-gray-700">
                   Date
                 </Label>
                 <Input
                   id="date"
                   type="date"
+                  className="text-gray-700"
                   value={editedData.date}
                   onChange={(e) => handleFieldChange("date", e.target.value)}
                 />
@@ -190,12 +193,16 @@ export function EditExpenseModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description" className="font-medium">
+              <Label
+                htmlFor="description"
+                className="font-medium text-gray-700"
+              >
                 Description
               </Label>
               <Input
                 id="description"
                 value={editedData.description}
+                className="text-gray-700"
                 onChange={(e) =>
                   handleFieldChange("description", e.target.value)
                 }
@@ -212,7 +219,7 @@ export function EditExpenseModal({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="tax" className="font-medium">
+                <Label htmlFor="tax" className="font-medium text-gray-700">
                   Tax
                 </Label>
                 <Input
@@ -220,6 +227,7 @@ export function EditExpenseModal({
                   type="number"
                   step="0.01"
                   value={editedData.tax || ""}
+                  className="text-gray-700"
                   onChange={(e) =>
                     handleFieldChange(
                       "tax",
@@ -230,7 +238,7 @@ export function EditExpenseModal({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="tip" className="font-medium">
+                <Label htmlFor="tip" className="font-medium text-gray-700">
                   Tip
                 </Label>
                 <Input
@@ -238,6 +246,7 @@ export function EditExpenseModal({
                   type="number"
                   step="0.01"
                   value={editedData.tip || ""}
+                  className="text-gray-700"
                   onChange={(e) =>
                     handleFieldChange(
                       "tip",
@@ -250,12 +259,13 @@ export function EditExpenseModal({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes" className="font-medium">
+              <Label htmlFor="notes" className="font-medium text-gray-700">
                 Notes
               </Label>
               <Textarea
                 id="notes"
                 value={editedData.notes || ""}
+                className="text-gray-700"
                 onChange={(e) => handleFieldChange("notes", e.target.value)}
                 placeholder="Add any additional notes..."
                 rows={3}
