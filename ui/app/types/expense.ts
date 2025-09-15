@@ -23,7 +23,6 @@ export interface ExpenseReviewData {
   category: string;
   date: string;
   receipt_url?: string;
-  status: string;
   merchant?: string;
   items?: ExpenseItem[];
   tax?: number;

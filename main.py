@@ -61,7 +61,6 @@ class ExpenseResponse(BaseModel):
     category: str
     date: str
     receipt_url: Optional[str] = None
-    status: str
     merchant: Optional[str] = None
     items: Optional[list] = None
     tax: Optional[float] = None
@@ -163,11 +162,10 @@ async def create_expense(request: ExpenseCreateFromImage):
             id=expense_flow.state.expense_id,
             flow_id=flow_id,
             amount=processed_state.amount,
-            description=f"{processed_state.merchant} (AI processed)",
+            description=processed_state.description,
             category=processed_state.category,
             date=processed_state.date,
             receipt_url=request.receipt_url,
-            status="ai_processed",
             merchant=processed_state.merchant,
             items=(
                 [
@@ -219,7 +217,6 @@ async def get_expenses():
                 category=expense_data.get("category") or "Other",
                 date=expense_data.get("date", ""),
                 receipt_url=expense_data.get("receipt_url"),
-                status=expense_data.get("status", "completed"),
                 merchant=expense_data.get("merchant"),
                 items=expense_data.get("items"),
                 tax=expense_data.get("tax"),
@@ -272,7 +269,6 @@ async def get_expense(expense_id: str):
             category=expense_data.get("category") or "Other",
             date=expense_data.get("date", ""),
             receipt_url=expense_data.get("receipt_url"),
-            status=expense_data.get("status", "completed"),
             merchant=expense_data.get("merchant"),
             items=expense_data.get("items"),
             tax=expense_data.get("tax"),
@@ -297,11 +293,10 @@ class UpdateExpenseRequest(BaseModel):
     tip: Optional[float] = None
     notes: Optional[str] = None
     receipt_url: Optional[str] = None
-    status: Optional[str] = "completed"
 
 
-@app.post("/expenses/{expense_id}", response_model=ExpenseResponse)
-async def update_expense(expense_id: str, expense_data: UpdateExpenseRequest):
+@app.post("/expenses/{id}", response_model=ExpenseResponse)
+async def update_expense(id: str, expense_data: UpdateExpenseRequest):
     """
     Update expense by ID in Supabase database
     """
@@ -314,15 +309,12 @@ async def update_expense(expense_id: str, expense_data: UpdateExpenseRequest):
     try:
         # First check if expense exists
         existing_response = (
-            supabase.table("expenses")
-            .select("*")
-            .eq("expense_id", expense_id)
-            .execute()
+            supabase.table("expenses").select("*").eq("id", id).execute()
         )
 
         if not existing_response.data:
             raise HTTPException(
-                status_code=404, detail=f"Expense with ID {expense_id} not found"
+                status_code=404, detail=f"Expense with ID {id} not found"
             )
 
         # Prepare update data
@@ -337,16 +329,10 @@ async def update_expense(expense_id: str, expense_data: UpdateExpenseRequest):
             "tip": expense_data.tip,
             "notes": expense_data.notes,
             "receipt_url": expense_data.receipt_url,
-            "status": expense_data.status,
         }
 
         # Update the expense in Supabase
-        response = (
-            supabase.table("expenses")
-            .update(update_data)
-            .eq("expense_id", expense_id)
-            .execute()
-        )
+        response = supabase.table("expenses").update(update_data).eq("id", id).execute()
 
         if not response.data:
             raise HTTPException(status_code=500, detail="Failed to update expense")
@@ -362,7 +348,6 @@ async def update_expense(expense_id: str, expense_data: UpdateExpenseRequest):
             category=updated_expense.get("category") or "Other",
             date=updated_expense.get("date", ""),
             receipt_url=updated_expense.get("receipt_url"),
-            status=updated_expense.get("status", "completed"),
             merchant=updated_expense.get("merchant"),
             items=updated_expense.get("items"),
             tax=updated_expense.get("tax"),

@@ -134,7 +134,6 @@ export function ExpenseProvider({ children }: { children: React.ReactNode }) {
         tip: reviewData.tip,
         notes: reviewData.notes,
         receipt_url: reviewData.receipt_url,
-        status: "completed",
       };
 
       // Update the expense via API

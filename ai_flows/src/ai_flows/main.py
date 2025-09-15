@@ -46,7 +46,6 @@ class ExpenseState(BaseModel):
     currency: str = Field(default="USD", description="Currency code, e.g., USD, EUR")
     date: str = Field(default="", description="Date of the expense")
     category: str = Field(default="", description="Expense category")
-    category_id: str = Field(default="", description="Expense category ID")
     receipt_url: str = Field(default="", description="Valid image URL is required")
     items: Optional[List[ExpenseItem]] = Field(
         None, description="List of individual items"
@@ -55,6 +54,7 @@ class ExpenseState(BaseModel):
     tip: Optional[float] = Field(None, description="Tip amount")
     notes: Optional[str] = Field(None, description="Additional notes")
     expense_id: str = Field(default="", description="Unique expense ID")
+    description: Optional[str] = Field(None, description="Description of the expense")
 
 
 def fetch_categories_from_api():
@@ -90,7 +90,7 @@ class ExpenseFlow(Flow[ExpenseState]):
                         {
                             "type": "text",
                             "text": "You are an image data extractor assistant. Extract all expense information from this receipt in JSON format. Include merchant, amount, currency, date, category, and line items if available.\n\nFor the date, extract it exactly as it appears on the receipt. For the amount, extract just the number (no currency symbols). Ensure all number fields are actual numbers, not strings. If there is no quantity or unit price, set them to 1. If there is no tax or tip, set them to 0. If there is no notes, set it to "
-                            ".",
+                            ". The description should be a short description of the expense.",
                         },
                         {
                             "type": "image_url",
@@ -113,12 +113,12 @@ class ExpenseFlow(Flow[ExpenseState]):
         self.state.currency = expense_data.currency
         self.state.date = expense_data.date
         self.state.category = expense_data.category
-        self.state.category_id = expense_data.category_id
         self.state.receipt_url = expense_data.receipt_url
         self.state.items = expense_data.items
         self.state.tax = expense_data.tax
         self.state.tip = expense_data.tip
         self.state.notes = expense_data.notes
+        self.state.description = expense_data.description
 
     @listen(extract_expense_data)
     def categorize_expense(self):
@@ -178,7 +178,6 @@ class ExpenseFlow(Flow[ExpenseState]):
                     best_match = case_insensitive_match
 
         # Update the state with categorization results
-        self.state.category_id = best_match["id"]
         self.state.category = best_match["name"]
 
         print(f"Categorized as: {best_match['name']} (ID: {best_match['id']})")
@@ -188,18 +187,24 @@ class ExpenseFlow(Flow[ExpenseState]):
         print("Saving expense to database...")
 
         try:
+            # Generate a UUID for the expense
+            import uuid
+
+            expense_id = str(uuid.uuid4())
+
             # Convert ExpenseState to dictionary for database insertion
             expense_data = {
+                "id": expense_id,
                 "merchant": self.state.merchant,
                 "amount": self.state.amount,
                 "currency": self.state.currency,
                 "date": self.state.date,
                 "category": self.state.category,
-                "category_id": self.state.category_id,
                 "receipt_url": str(self.state.receipt_url),
                 "tax": self.state.tax,
                 "tip": self.state.tip,
                 "notes": self.state.notes,
+                "description": self.state.description,
                 "created_at": datetime.now().isoformat(),
             }
 
@@ -220,7 +225,7 @@ class ExpenseFlow(Flow[ExpenseState]):
             # Insert into Supabase expenses table
             response = supabase.table("expenses").insert(expense_data).execute()
 
-            self.state.expense_id = response.data[0]["id"]
+            self.state.expense_id = expense_id
 
             # Check if the insert was successful
             if hasattr(response, "error") and response.error:

@@ -50,7 +50,6 @@ export interface ExpenseResponse {
   category: string;
   date: string;
   receipt_url?: string;
-  status: string;
   merchant?: string;
   items?: Array<{
     description: string;
